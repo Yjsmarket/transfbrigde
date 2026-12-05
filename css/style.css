@@ -386,3 +386,29 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
   .story { padding: 8px; gap: 8px; border-radius: 24px; }
   .ohero__photo .chipf { display: none; }
 }
+
+/* ---------- Instructiedocument v1.0: voertuigen, wachttijd, prijstabellen, footer ---------- */
+.vehs { display: grid; gap: 10px; }
+#upgradeRow { padding: 14px 16px; border-radius: var(--r-md); background: var(--paper); border: 1.5px solid var(--line); }
+.btn[disabled] { opacity: .6; cursor: progress; }
+.tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--r-md); border: 1.5px solid var(--line); background: var(--card); }
+.tablewrap table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tablewrap th, .tablewrap td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tablewrap tr:last-child > * { border-bottom: 0; }
+.tablewrap thead th { font-family: var(--f-mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--paper); }
+.tablewrap tbody th { font-weight: 700; color: var(--text); }
+.tablewrap td { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ptable td:nth-child(n+3), .ptable thead th:nth-child(n+3) { white-space: nowrap; }
+.waittable { display: grid; gap: 12px; max-width: 820px; margin: 36px auto 0; }
+.waittable h3 { font-size: 22px; }
+.waittable__note { font-size: 14.5px; color: var(--muted); }
+.legal__cta { margin-top: 12px; }
+.legal .tablewrap a { color: var(--orange-deep); }
+.link { color: var(--orange-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.foot__brand { display: grid; gap: 2px; }
+.foot__name { font-family: var(--f-display); font-stretch: 112%; font-weight: 800; font-size: 18px; color: var(--text); }
+.foot__name b { color: var(--orange); }
+.foot__tag { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.foot__legal { flex-basis: 100%; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; }
+.foot__legal a { text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 1180px) { .nav__links a { padding-inline: 10px; font-size: 14px; } }

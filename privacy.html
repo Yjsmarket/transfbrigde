@@ -12,13 +12,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 34 22"><path d="M3 18 C 9 2, 25 2, 31 18" fill="none" stroke="#E96C22" stroke-width="2.6" stroke-linecap="round"/><path d="M8 18v-5M13 18V9.5M17 18V8.5M21 18V9.5M26 18v-5" stroke="#49372D" stroke-width="1.6" stroke-linecap="round"/><path d="M1 18.5h32" stroke="#49372D" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></symbol></svg>
 <div class="page">
   <header class="nav">
     <a class="brand" href="index.html" aria-label="TransferBridge, naar de homepage"><svg aria-hidden="true"><use href="#logo"/></svg><span>Transfer<b>Bridge</b></span></a>
+    <nav class="nav__links" aria-label="Hoofdnavigatie"><a href="index.html#boeken">Boeken</a><a href="schiphol.html">Schiphol</a><a href="zanderij.html">Zanderij</a><a href="index.html#hoe">Zo werkt het</a><a href="index.html#vragen">Vragen</a><a href="over-ons.html">Over ons</a></nav>
     <a class="nav__cta" href="index.html#boeken" aria-label="Boek je rit"><i aria-hidden="true"></i><span>Boek je rit</span><svg width="16" height="16" aria-hidden="true" class="nav__cta-ico"><use href="#arrow"/></svg></a>
   </header>
 
@@ -29,17 +30,22 @@
     <p><span class="todo">[privacyverklaring nog aan te leveren en juridisch te checken]</span></p>
     <h2>Wat hier in ieder geval komt</h2>
     <ul>
-      <li>Je boekingsgegevens (naam, telefoon, e-mail, adressen en vluchtgegevens) stuur je ons via WhatsApp. Die gegevens lopen dus via WhatsApp, een dienst van Meta.</li>
+      <li>Wie de gegevens verwerkt: Taxi Vi, handelend onder de naam TransferBridge (KvK 75199068)</li>
+      <li>Je boekingsaanvraag (naam, telefoon, e-mail, adressen, vluchtgegevens en bagage) komt binnen via het formulier op deze site. Die gegevens worden opgeslagen bij onze hostingpartij Netlify.</li>
+      <li>Stuur je ons een WhatsApp-bericht, dan lopen die gegevens via WhatsApp, een dienst van Meta</li>
+      <li>Gegevens delen met vervoerders in Suriname, pas na een passende juridische regeling</li>
       <li>Welke gegevens we bewaren, waarom en hoe lang</li>
-      <li>Met wie we gegevens delen: je chauffeur krijgt je naam en nummer pas 24 uur voor vertrek</li>
+      <li>Met wie we gegevens delen: je chauffeur krijgt je naam en nummer pas binnen 24 uur voor je rit</li>
       <li>Je rechten: inzien, aanpassen en laten verwijderen</li>
-      <li>Hoe je contact met ons opneemt over privacy</li>
+      <li>Cookies: deze site gebruikt geen cookies voor analyse of advertenties</li>
+      <li>Hoe je contact met ons opneemt over privacy: <a href="mailto:info@transferbridge.nl">info@transferbridge.nl</a></li>
     </ul>
   </main>
 
   <footer class="wrap foot">
-    <span>© 2026 TransferBridge · Nederland en Suriname <span class="todo">[KvK]</span></span>
-    <nav aria-label="Voettekst"><a href="over-ons.html">Over ons</a><a href="voorwaarden.html">Voorwaarden</a><a href="privacy.html">Privacy</a><a href="contact.html">Contact</a></nav>
+    <div class="foot__brand"><span class="foot__name">Transfer<b>Bridge</b></span><span class="foot__tag">Connecting Journeys</span></div>
+    <nav aria-label="Voettekst"><a href="schiphol.html">Schiphol</a><a href="zanderij.html">Zanderij</a><a href="over-ons.html">Over ons</a><a href="contact.html">Contact</a><a href="voorwaarden.html">Voorwaarden</a><a href="privacy.html">Privacy</a></nav>
+    <p class="foot__legal">© 2026 TransferBridge is een handelsnaam van Taxi Vi · KvK 75199068 · btw NL002294421B32 · <span class="todo">[adres]</span> · <a href="mailto:info@transferbridge.nl">info@transferbridge.nl</a></p>
   </footer>
 </div>
 </body>

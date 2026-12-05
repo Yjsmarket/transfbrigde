@@ -1,13 +1,31 @@
-/* TransferBridge: prijzen en regels op één plek.
+/* TransferBridge: prijzen en regels op één plek (instructiedocument v1.0, 3 december 2026).
    Later komen deze waarden uit het beheerdersdashboard of de database. */
 window.TB_CONFIG = {
-  NL_PRICE: { auto: 55, bus: 65 },   // Amsterdam ↔ Schiphol, beide richtingen
-  SR_PRICE: null,                    // [nog aan te leveren] bijv. { auto: 40, bus: 50 }; null = prijs op maat
-  NL_RUSH: 0.15,                     // spoedtoeslag op alleen het Nederlandse ritdeel
-  SR_RUSH: null,                     // [nog aan te leveren] spoedtoeslag Suriname, nog niet gebruikt
-  RUSH_HOURS: 12,                    // binnen zoveel uur is het een spoedaanvraag
-  MAX_PAX: 8,                        // [capaciteit bus nog te bevestigen]
-  MAX_BAGS: 8,                       // [capaciteit bus nog te bevestigen]
+  /* Nederland: Schiphol, beide richtingen. Prijs per voertuig per enkele rit, geen retourkorting.
+     [postcodegrenzen nog gezamenlijk vastleggen vóór livegang] */
+  NL_ZONES: {
+    A: { auto: 50, bus: 60, areas: ["Amsterdam Zuid", "Amsterdam West", "Amsterdam Nieuw-West", "Amstelveen", "Badhoevedorp", "Hoofddorp"] },
+    B: { auto: 55, bus: 65, areas: ["Amsterdam Oost", "Amsterdam Zuidoost", "Diemen", "Duivendrecht"] },
+    C: { auto: 60, bus: 70, areas: ["Amsterdam Noord", "Amsterdam Centrum", "IJburg"] },
+    D: { auto: 70, bus: 80, areas: ["Zaandam"] }
+  },
+  NL_RUSH: 0.10,                     // spoedtoeslag op alleen het Nederlandse ritdeel
+  RUSH_HOURS: 2,                     // binnen of exact zoveel uur vóór pickup = spoedaanvraag (alleen NL)
+
+  /* Suriname: Zanderij ↔ Paramaribo. Prijs per voertuig op basis van het aantal passagiers in dat voertuig. */
+  SR_PRICES: { 1: 65, 2: 65, 3: 85, 4: 105, 5: 135, 6: 155, 7: 175 },
+  SR_BAG_VEHICLE: 65,                // extra voertuig uitsluitend wegens bagage
+
+  /* Voertuigcapaciteit */
+  CAPACITY: {
+    auto: { pax: 4, bags: 2, trolleys: 2 },
+    bus:  { pax: 7, bags: 6, trolleys: 4 }
+  },
+  MAX_VEHICLES: 4,                   // meer nodig = groepsvervoer op maat (offerte)
+
   TZ: { NL: "Europe/Amsterdam", SR: "America/Paramaribo" },
-  WA_NUMBER: "31686005731"           // WhatsApp-nummer TransferBridge (+31 6 86005731)
+
+  /* Contact. WhatsApp alleen voor vragen en offertes, niet meer om te boeken. */
+  WA_NUMBER: "31686005731",          // +31 6 86005731
+  MAIL_BOOKINGS: "boekingen@transferbridge.nl"
 };
