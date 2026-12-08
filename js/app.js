@@ -276,9 +276,16 @@ import {
   addEventListener("scroll", fill, { passive: true }); fill();
 
   /* ---------- Mobiele balk ---------- */
-  const mbar = $("#mbar"); let inBook = false, sumSeen = false;
-  new IntersectionObserver(([en]) => { inBook = en.isIntersecting; mbar.classList.toggle("is-hidden", !inBook || sumSeen); }).observe($("#boeken"));
-  new IntersectionObserver(([en]) => { sumSeen = en.isIntersecting; mbar.classList.toggle("is-hidden", !inBook || sumSeen); }).observe($("#sum"));
+  /* Alleen zichtbaar terwijl je in het boekingsformulier naar beneden scrollt; omhoog scrollen verbergt hem weer */
+  const mbar = $("#mbar"); let inBook = false, sumSeen = false, goingDown = false, lastY = scrollY;
+  const syncBar = () => mbar.classList.toggle("is-hidden", !inBook || sumSeen || !goingDown);
+  new IntersectionObserver(([en]) => { inBook = en.isIntersecting; syncBar(); }).observe($("#boeken"));
+  new IntersectionObserver(([en]) => { sumSeen = en.isIntersecting; syncBar(); }).observe($("#sum"));
+  addEventListener("scroll", () => {
+    const y = scrollY, d = y - lastY;
+    if (Math.abs(d) < 8) return;               // kleine trillingen negeren
+    goingDown = d > 0; lastY = y; syncBar();
+  }, { passive: true });
 
   /* ---------- WhatsApp-knoppen: alleen voor vragen en offertes ---------- */
   document.querySelectorAll("[data-wa]").forEach(a => {
