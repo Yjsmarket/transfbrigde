@@ -12,14 +12,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 34 22"><path d="M3 18 C 9 2, 25 2, 31 18" fill="none" stroke="#E96C22" stroke-width="2.6" stroke-linecap="round"/><path d="M8 18v-5M13 18V9.5M17 18V8.5M21 18V9.5M26 18v-5" stroke="#49372D" stroke-width="1.6" stroke-linecap="round"/><path d="M1 18.5h32" stroke="#49372D" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></symbol></svg>
 <div class="page">
   <header class="nav">
     <a class="brand" href="index.html" aria-label="TransferBridge, naar de homepage"><svg aria-hidden="true"><use href="#logo"/></svg><span>Transfer<b>Bridge</b></span></a>
-    <nav class="nav__links" aria-label="Hoofdnavigatie"><a href="index.html#boeken">Boeken</a><a href="schiphol.html">Schiphol</a><a href="zanderij.html">Zanderij</a><a href="index.html#hoe">Zo werkt het</a><a href="index.html#vragen">Vragen</a><a href="over-ons.html">Over ons</a></nav>
+    <button type="button" class="nav__menu" aria-expanded="false" aria-controls="hoofdmenu" aria-label="Menu openen"><span></span><span></span><span></span></button>
+    <nav class="nav__links" id="hoofdmenu" aria-label="Hoofdnavigatie"><a href="schiphol.html">Schiphol</a><a href="zanderij.html">Zanderij</a><a href="tarieven.html">Tarieven</a><a href="index.html#hoe">Zo werkt het</a><a href="over-ons.html">Over ons</a><a href="contact.html">Contact</a></nav>
     <a class="nav__cta" href="index.html#boeken" aria-label="Boek je rit"><i aria-hidden="true"></i><span>Boek je rit</span><svg width="16" height="16" aria-hidden="true" class="nav__cta-ico"><use href="#arrow"/></svg></a>
   </header>
 
@@ -31,7 +32,7 @@
     <h2>Wat hier in ieder geval komt</h2>
     <ul>
       <li>Wie de vervoerder is: Taxi Vi, handelend onder de naam TransferBridge</li>
-      <li>Boeken, prijzen per gebied en per aantal passagiers, en betalen via een betaallink</li>
+      <li>Boeken, prijzen per gebied en per aantal passagiers, en online betalen via Mollie (spoedritten en prijzen op maat via een betaallink)</li>
       <li>Spoedaanvragen binnen 2 uur en de spoedtoeslag van 10% (Nederland)</li>
       <li>Annuleren per rit: meer dan 2 uur vooraf 100%, 1 tot 2 uur 50%, 1 uur of minder of no-show 0%</li>
       <li>Wijzigen: meer dan 24 uur vooraf gratis als er plek is, daarna alleen in overleg</li>
@@ -42,11 +43,12 @@
     </ul>
   </main>
 
-  <footer class="wrap foot">
-    <div class="foot__brand"><span class="foot__name">Transfer<b>Bridge</b></span><span class="foot__tag">Connecting Journeys</span></div>
-    <nav aria-label="Voettekst"><a href="schiphol.html">Schiphol</a><a href="zanderij.html">Zanderij</a><a href="over-ons.html">Over ons</a><a href="contact.html">Contact</a><a href="voorwaarden.html">Voorwaarden</a><a href="privacy.html">Privacy</a></nav>
-    <p class="foot__legal">© 2026 TransferBridge is een handelsnaam van Taxi Vi · KvK 75199068 · btw NL002294421B32 · <span class="todo">[adres]</span> · <a href="mailto:info@transferbridge.nl">info@transferbridge.nl</a></p>
+  <footer class="wrap foot2">
+    <div class="foot2__brand"><span class="foot2__name">Transfer<b>Bridge</b></span><span class="foot2__tag">Connecting Journeys</span></div>
+    <nav class="foot2__cols" aria-label="Voettekst"><div><h2>Onze diensten</h2><a href="schiphol.html">Schiphol Airport Transfer</a><a href="zanderij.html">Zanderij Airport Transfer</a><a href="index.html#boeken">Retourvervoer</a><a href="contact.html#groepen">Groepsvervoer</a></div><div><h2>Klantenservice</h2><a href="index.html#vragen">Veelgestelde vragen</a><a href="contact.html">Contact</a><a href="index.html#annuleren">Wijzigen en annuleren</a><a href="contact.html#klachten">Klachten</a></div><div><h2>TransferBridge</h2><a href="over-ons.html">Over ons</a><a href="contact.html#samenwerken">Samenwerken</a><a href="mailto:info@transferbridge.nl">info@transferbridge.nl</a></div><div><h2>Juridisch</h2><a href="voorwaarden.html">Algemene voorwaarden</a><a href="privacy.html">Privacyverklaring</a><a href="privacy.html#cookies">Cookiebeleid</a></div></nav>
+    <div class="foot2__legal"><p>TransferBridge is een handelsnaam van Taxi Vi.</p><p>KvK 75199068 · btw NL002294421B32 · <span class="todo">[adres]</span></p><p>© 2026 TransferBridge</p></div>
   </footer>
 </div>
+<script src="js/nav.js?v=1" defer></script>
 </body>
 </html>

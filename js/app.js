@@ -134,7 +134,7 @@ import {
       ? "<b>Prijs bekend.</b> Verstuur je aanvraag. Wij checken je rit en mailen je een betaallink. Na je betaling staat je rit vast."
       : m === "spoed"
       ? `<b>Spoedaanvraag.</b> Je rit is binnen ${RUSH_HOURS} uur. We kijken eerst of er een chauffeur vrij is. Daarna krijg je een betaallink die 30 minuten geldig is. Een bevestigde spoedrit wordt bij annuleren niet terugbetaald.`
-      : "<b>Offerte.</b> Voor (een deel van) je reis maken we een prijs op maat. Je krijgt een vrijblijvende prijsopgave per e-mail of WhatsApp. Je betaalt nu niets.";
+      : "<b>Offerte.</b> Voor (een deel van) je reis maken we een prijs op maat. Je krijgt een vrijblijvende prijsopgave per e-mail. Je betaalt nu niets.";
     const ms = $("#modeNote");
     ms.className = "note " + (m === "betaal" ? "note--ok" : "note--warn");
     ms.querySelector("span").innerHTML = $("#sumMode").innerHTML;
@@ -246,12 +246,12 @@ import {
     const steps = [
       ["on", "Je aanvraag is binnen", `Bewaar je aanvraagcode <b>${ref}</b>. Daarmee vinden we je aanvraag snel terug.`],
       ["now", m === "spoed" ? "Wij zoeken een chauffeur" : m === "offerte" ? "Je krijgt een prijsopgave" : "Wij checken je rit",
-        m === "spoed" ? "Is er een vrij? Dan krijg je een betaallink die 30 minuten geldig is." : m === "offerte" ? "Vrijblijvend, per e-mail of WhatsApp. Je betaalt nu niets." : "Daarna mailen we je een betaallink."],
+        m === "spoed" ? "Is er een vrij? Dan krijg je een betaallink die 30 minuten geldig is." : m === "offerte" ? "Vrijblijvend, per e-mail. Je betaalt nu niets." : "Daarna mailen we je een betaallink."],
       ["", "Betalen en klaar", "Na je betaling staat je rit vast en krijg je je boekingsnummer."],
       ["", "Gegevens van je chauffeur", "Binnen 24 uur voor je rit krijg je de naam en het nummer van je chauffeur, en het merk, de kleur en het kenteken van de auto."]
     ];
     $("#doneCard").innerHTML = `<div class="done"><h3>Bedankt. We hebben je aanvraag ontvangen.</h3>
-      <p class="card__hint" style="margin:0">Vragen over je aanvraag? Mail <a href="mailto:${MAIL_BOOKINGS}">${MAIL_BOOKINGS}</a> of app ons op <b>${waPretty()}</b>.</p>
+      <p class="card__hint" style="margin:0">Vragen over je aanvraag? Mail <a href="mailto:${MAIL_BOOKINGS}">${MAIL_BOOKINGS}</a>.</p>
       <ol class="track">${steps.map(([s, t, d]) => `<li class="${s === "on" ? "is-on" : s === "now" ? "is-now" : ""}"><i aria-hidden="true"></i><span><strong>${t}</strong><span>${d}</span></span></li>`).join("")}</ol>
       <button type="button" class="btn btn--ghost" id="again">Nog een rit boeken</button></div>`;
     $("#doneCard").hidden = false; $("#navSteps").hidden = true; document.querySelector(".steps").hidden = true;
