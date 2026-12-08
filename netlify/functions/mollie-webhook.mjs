@@ -1,0 +1,58 @@
+/* POST /api/mollie-webhook: Mollie meldt dat de status van een betaling veranderd is.
+   Mollie stuurt alleen het id mee. We geloven de melding niet blind: we vragen de status zelf op bij Mollie,
+   met onze eigen sleutel. Daarna bewaren we de uitkomst in Netlify Forms (formulier "betaling"),
+   zodat TransferBridge een mail krijgt. */
+import { json, originOf, mollieKey, isTestKey, isPaymentId, mollie, saveForm, readBody } from "../lib/server.mjs";
+import { eur } from "../../js/pricing.js";
+
+/* Geen rateLimit hier: het gratis Netlify-abonnement staat 2 regels per project toe (betaal + status).
+   Deze functie vraagt elke melding zelf na bij Mollie, dus een nep-melding doet niets. */
+export const config = { path: "/api/mollie-webhook" };
+
+const STATUS = {
+  paid: "BETAALD",
+  failed: "mislukt",
+  canceled: "geannuleerd door klant",
+  expired: "verlopen (niet betaald)"
+};
+
+export default async req => {
+  if (req.method !== "POST") return json(405, {});
+  const origin = originOf(req), key = mollieKey(origin);
+  if (!key) return json(200, {});
+
+  let id;
+  try { id = new URLSearchParams(await readBody(req, 2000)).get("id"); }
+  catch (_) { return json(400, {}); }
+  if (!isPaymentId(id)) return json(200, {});      // onbekend: Mollie verwacht toch een 200
+
+  let p;
+  try { p = await mollie(key, `/payments/${id}`); }
+  catch (e) {
+    if (e.status === 404) return json(200, {});       // niet van ons
+    console.error(e.message);
+    return json(500, {});                             // tijdelijk probleem: Mollie probeert het later opnieuw
+  }
+
+  const refunded = Number(p.amountRefunded?.value || 0), chargedBack = Number(p.amountChargedBack?.value || 0);
+  let status = STATUS[p.status];
+  if (p.status === "paid" && chargedBack > 0) status = `TERUGGEBOEKT door de bank: ${eur(chargedBack)}`;
+  else if (p.status === "paid" && refunded > 0) status = `terugbetaald: ${eur(refunded)}`;
+  if (!status) return json(200, {});                // open of pending: nog niets te melden
+
+  try {
+    await saveForm(origin, "betaling", {
+      aanvraagcode: String(p.metadata?.ref || "onbekend").slice(0, 40),
+      status,
+      bedrag: eur(Number(p.amount?.value || 0)),
+      methode: String(p.method || "-").slice(0, 40),
+      mollie_id: p.id,
+      modus: isTestKey(key) ? "TEST" : "LIVE",
+      tijd: new Date().toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })
+    });
+  } catch (e) {
+    console.error(e.message);
+    return json(500, {});                             // niet bewaard: laat Mollie het opnieuw proberen
+  }
+  return json(200, {});
+};

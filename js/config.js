@@ -1,6 +1,7 @@
 /* TransferBridge: prijzen en regels op één plek (instructiedocument v1.0, 3 december 2026).
-   Later komen deze waarden uit het beheerdersdashboard of de database. */
-window.TB_CONFIG = {
+   Dit bestand wordt gebruikt door de website (js/app.js) én door de server (netlify/functions),
+   zodat beide precies hetzelfde rekenen. Later komen deze waarden uit de database. */
+export const TB_CONFIG = {
   /* Nederland: Schiphol, beide richtingen. Prijs per voertuig per enkele rit, geen retourkorting.
      [postcodegrenzen nog gezamenlijk vastleggen vóór livegang] */
   NL_ZONES: {
@@ -29,3 +30,5 @@ window.TB_CONFIG = {
   WA_NUMBER: "31686005731",          // +31 6 86005731
   MAIL_BOOKINGS: "boekingen@transferbridge.nl"
 };
+
+Object.freeze(TB_CONFIG);

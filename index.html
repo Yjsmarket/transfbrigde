@@ -245,11 +245,11 @@
       <form name="boeking" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
         <input type="hidden" name="form-name" value="boeking">
         <input name="bot-field"><input name="aanvraagcode"><input name="soort"><textarea name="reis"></textarea><input name="totaal">
-        <input name="naam"><input name="email"><input name="telefoon"><textarea name="opmerkingen"></textarea><input name="akkoord">
+        <input name="naam"><input name="email"><input name="telefoon"><textarea name="opmerkingen"></textarea><input name="akkoord"><input name="betaling">
       </form>
 
       <aside class="sum dark" id="sum" aria-labelledby="t-sum">
-        <div><h3 id="t-sum">Jouw boeking</h3><p class="sum__ref">Verstuur je aanvraag, betaal via de link</p></div>
+        <div><h3 id="t-sum">Jouw boeking</h3><p class="sum__ref">Alles in één boeking</p></div>
         <ul class="sum__legs" id="sumLegs"></ul>
         <p class="sum__extra" id="sumVeh"></p>
         <div class="sum__total"><span id="sumTotalLabel">Totaal</span><strong id="sumTotal">€0</strong></div>
@@ -402,7 +402,6 @@
 
 <div class="mbar is-hidden" id="mbar" aria-live="polite"><div><small id="mLabel">Jouw boeking</small><strong id="mTotal">€0</strong></div><a href="#sum">Bekijk</a></div>
 
-<script src="js/config.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

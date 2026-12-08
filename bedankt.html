@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Betaling | TransferBridge</title>
+  <meta name="description" content="De status van je betaling bij TransferBridge.">
+  <!-- Persoonlijke pagina na het betalen: nooit indexeren, ook niet na de livegang. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#49372D">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 34 22"><path d="M3 18 C 9 2, 25 2, 31 18" fill="none" stroke="#E96C22" stroke-width="2.6" stroke-linecap="round"/><path d="M8 18v-5M13 18V9.5M17 18V8.5M21 18V9.5M26 18v-5" stroke="#49372D" stroke-width="1.6" stroke-linecap="round"/><path d="M1 18.5h32" stroke="#49372D" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></symbol></svg>
+<div class="page">
+  <header class="nav">
+    <a class="brand" href="index.html" aria-label="TransferBridge, naar de homepage"><svg aria-hidden="true"><use href="#logo"/></svg><span>Transfer<b>Bridge</b></span></a>
+    <nav class="nav__links" aria-label="Hoofdnavigatie"><a href="index.html#boeken">Boeken</a><a href="schiphol.html">Schiphol</a><a href="zanderij.html">Zanderij</a><a href="index.html#hoe">Zo werkt het</a><a href="index.html#vragen">Vragen</a><a href="over-ons.html">Over ons</a></nav>
+    <a class="nav__cta" href="index.html#boeken" aria-label="Boek je rit"><i aria-hidden="true"></i><span>Boek je rit</span><svg width="16" height="16" aria-hidden="true" class="nav__cta-ico"><use href="#arrow"/></svg></a>
+  </header>
+
+  <main class="wrap legal" id="pay" aria-live="polite">
+    <span class="label">Betaling</span>
+    <h1 id="payTitle">Even geduld…</h1>
+    <p id="payText">We controleren je betaling bij Mollie.</p>
+    <p id="payRef" hidden>Je aanvraagcode: <b></b></p>
+    <p class="legal__cta"><a class="btn btn--orange" id="payBtn" href="index.html">Naar de homepage <span class="btn__dot"><svg aria-hidden="true"><use href="#arrow"/></svg></span></a></p>
+    <p>Vragen over je betaling? Mail <a href="mailto:boekingen@transferbridge.nl">boekingen@transferbridge.nl</a> of app ons op <a href="https://wa.me/31686005731" target="_blank" rel="noopener">+31 6 86005731</a>.</p>
+
+    <!-- Netlify Forms: de server (netlify/functions/mollie-webhook.mjs) bewaart hier elke betaaluitkomst. -->
+    <form name="betaling" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="betaling">
+      <input name="bot-field"><input name="aanvraagcode"><input name="status"><input name="bedrag">
+      <input name="methode"><input name="mollie_id"><input name="modus"><input name="tijd">
+    </form>
+  </main>
+
+  <footer class="wrap foot">
+    <div class="foot__brand"><span class="foot__name">Transfer<b>Bridge</b></span><span class="foot__tag">Connecting Journeys</span></div>
+    <nav aria-label="Voettekst"><a href="schiphol.html">Schiphol</a><a href="zanderij.html">Zanderij</a><a href="over-ons.html">Over ons</a><a href="contact.html">Contact</a><a href="voorwaarden.html">Voorwaarden</a><a href="privacy.html">Privacy</a></nav>
+    <p class="foot__legal">© 2026 TransferBridge is een handelsnaam van Taxi Vi · KvK 75199068 · btw NL002294421B32 · <span class="todo">[adres]</span> · <a href="mailto:info@transferbridge.nl">info@transferbridge.nl</a></p>
+  </footer>
+</div>
+<script src="js/bedankt.js?v=5"></script>
+</body>
+</html>

@@ -1,27 +1,14 @@
+import {
+  CONFIG, LEG, DIRS, OTHER, LIMITS, NL_ZONES, NL_RUSH, RUSH_HOURS, MAX_VEHICLES,
+  zoneOf, legKinds as kindsOf, legData as dataOf, canUpgrade as upgradeOk, plan as planOf, vehText,
+  priced as pricedOf, mode, total, eur, fmtDay, validateLegs as legErrors, validateContact as contactErrors, summary
+} from "./pricing.js";
+
 (() => {
-  /* ---------- Instellingen: komen uit js/config.js (later uit het beheerdersdashboard) ---------- */
-  const C = window.TB_CONFIG;
-  const { NL_ZONES, NL_RUSH, RUSH_HOURS, SR_PRICES, SR_BAG_VEHICLE, CAPACITY, MAX_VEHICLES, TZ, WA_NUMBER, MAIL_BOOKINGS } = C;
+  /* ---------- Instellingen: komen uit js/config.js; prijslogica uit js/pricing.js (ook gebruikt door de server) ---------- */
+  const { WA_NUMBER, MAIL_BOOKINGS } = CONFIG;
   const waUrl = t => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t)}`;
   const waPretty = () => "+" + WA_NUMBER.replace(/^31(6)(\d{8})$/, "31 $1 $2");
-
-  /* Gebieden in Nederland → corridor (A–D) */
-  const AREAS = Object.entries(NL_ZONES).flatMap(([zone, d]) => d.areas.map(area => [area, zone]));
-  const zoneOf = area => (AREAS.find(([a]) => a === area) || [])[1] || null;
-  const OTHER = "Anders";
-
-  /* Ritdelen. airport: de klant wordt op het vliegveld opgehaald (vluchtnummer verplicht). */
-  const LEG = {
-    "nl-to":   { country: "NL", title: "Naar Schiphol", airport: false, fields: ["area", "addr", "date", "time", "flight"] },
-    "nl-from": { country: "NL", title: "Van Schiphol",  airport: true,  fields: ["flight", "date", "time", "area", "addr"] },
-    "sr-from": { country: "SR", title: "Van Zanderij",  airport: true,  fields: ["flight", "date", "place", "addr"] },
-    "sr-to":   { country: "SR", title: "Naar Zanderij", airport: false, fields: ["place", "addr", "date", "time", "flight"] }
-  };
-  const DIRS = {
-    nl: [["to", "Naar Schiphol"], ["from", "Van Schiphol"]],
-    sr: [["from", "Van Zanderij"], ["to", "Naar Zanderij"]],
-    combi: [["out", "Naar Suriname"], ["home", "Naar Nederland"]]
-  };
 
   const pad = n => String(n).padStart(2, "0");
   const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -29,101 +16,14 @@
     step: 0, type: "nl", dir: "to", trip: "enkel",
     pax: 2, bag: 2, trolley: 2, upgrade: false,
     legs: {},
-    done: null
+    done: null,
+    payOnline: false      // wordt true als de server meldt dat online betalen (Mollie) aan staat
   };
-
-  function legKinds() {
-    const r = state.trip === "retour";
-    if (state.type === "nl") return state.dir === "to" ? ["nl-to", ...(r ? ["nl-from"] : [])] : ["nl-from", ...(r ? ["nl-to"] : [])];
-    if (state.type === "sr") return state.dir === "from" ? ["sr-from", ...(r ? ["sr-to"] : [])] : ["sr-to", ...(r ? ["sr-from"] : [])];
-    return state.dir === "out" ? ["nl-to", "sr-from", ...(r ? ["sr-to", "nl-from"] : [])] : ["sr-to", "nl-from", ...(r ? ["nl-to", "sr-from"] : [])];
-  }
-  const legData = k => (state.legs[k] ||= { area: "", place: "Paramaribo", addr: "", date: "", time: "", flight: "" });
-
-  /* ---------- Tijdzones ---------- */
-  function tzOffset(ts, tz) {
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ts)).map(x => [x.type, x.value]));
-    return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - ts;
-  }
-  function zonedToUtc(date, time, tz) {
-    const [y, m, d] = date.split("-").map(Number); const [hh, mm] = (time || "00:00").split(":").map(Number);
-    const guess = Date.UTC(y, m - 1, d, hh, mm);
-    let utc = guess - tzOffset(guess, tz);
-    const off2 = tzOffset(utc, tz); if (guess - off2 !== utc) utc = guess - off2;
-    return utc;
-  }
-  const legUtc = k => { const L = legData(k); return L.date ? zonedToUtc(L.date, LEG[k].fields.includes("time") ? L.time : "00:00", TZ[LEG[k].country]) : null; };
-
-  /* ---------- Voertuigen ----------
-     Alle combinaties van auto's en bussen (max. MAX_VEHICLES) die passagiers, koffers en trolleys aankunnen.
-     Past het in één voertuig: het kleinste. Anders: de goedkoopste combinatie volgens de tarieven van dat land. */
-  function combos() {
-    const { auto, bus } = CAPACITY, out = [];
-    for (let n = 1; n <= MAX_VEHICLES; n++) for (let b = 0; b <= n; b++) {
-      const a = n - b;
-      if (state.pax <= a * auto.pax + b * bus.pax && state.bag <= a * auto.bags + b * bus.bags && state.trolley <= a * auto.trolleys + b * bus.trolleys) out.push({ a, b });
-    }
-    return out;
-  }
-  const nlCost = (c, zone) => { const z = NL_ZONES[zone || "A"]; return c.a * z.auto + c.b * z.bus; };
-  /* Suriname: prijs per voertuig op basis van de passagiers in dat voertuig; een voertuig zonder passagiers (alleen bagage) kost SR_BAG_VEHICLE */
-  function srSplit(c) {
-    const caps = [...Array(c.b).fill(CAPACITY.bus.pax), ...Array(c.a).fill(CAPACITY.auto.pax)];
-    let best = { cost: Infinity, split: null };
-    (function rec(i, left, acc, split) {
-      if (acc >= best.cost) return;
-      if (i === caps.length) { if (left === 0) best = { cost: acc, split: [...split] }; return; }
-      for (let p = 0; p <= Math.min(caps[i], left); p++) { split.push(p); rec(i + 1, left - p, acc + (p ? SR_PRICES[p] : SR_BAG_VEHICLE), split); split.pop(); }
-    })(0, state.pax, 0, []);
-    return best;
-  }
-  function basePlan(country, zone) {
-    const list = combos();
-    if (!list.length) return null;                              // groepsvervoer op maat
-    const single = list.find(c => c.a + c.b === 1);
-    if (single) return single;
-    const cost = c => country === "SR" ? srSplit(c).cost : nlCost(c, zone);
-    return [...list].sort((x, y) => cost(x) - cost(y) || (x.a + x.b) - (y.a + y.b))[0];
-  }
-  const canUpgrade = () => { const p = basePlan("NL"); return !!p && p.a === 1 && p.b === 0; };
-  function plan(country, zone) {
-    const p = basePlan(country, zone);
-    if (p && state.upgrade && p.a === 1 && p.b === 0) return { a: 0, b: 1, upgraded: true };
-    return p;
-  }
-  const vehText = c => [c.b ? `${c.b} ${c.b === 1 ? "bus" : "bussen"}` : "", c.a ? `${c.a} ${c.a === 1 ? "auto" : "auto's"}` : ""].filter(Boolean).join(" + ");
-
-  /* ---------- Prijs per rit ---------- */
-  function priced() {
-    const now = Date.now();
-    return legKinds().map((k, i) => {
-      const def = LEG[k], L = legData(k), t = legUtc(k);
-      let status = "ok", price = null, why = "", veh = null, split = null;
-      if (def.country === "NL") {
-        const zone = L.area && L.area !== OTHER ? zoneOf(L.area) : null;
-        veh = plan("NL", zone);
-        if (!L.area) { status = "todo"; why = "kies je gebied"; }
-        else if (!zone) { status = "quote"; why = "andere plaats"; }
-        else if (!veh) { status = "quote"; why = "groep"; }
-        else price = nlCost(veh, zone);
-      } else {
-        veh = plan("SR");
-        if (L.place !== "Paramaribo") { status = "quote"; why = "andere bestemming"; }
-        else if (!veh) { status = "quote"; why = "groep"; }
-        else { const s = srSplit(veh); price = s.cost; split = s.split; }
-      }
-      const rush = def.country === "NL" && t !== null && t - now <= RUSH_HOURS * 3600e3;
-      const fee = rush && price !== null ? Math.round(price * NL_RUSH * 100) / 100 : 0;
-      return { k, i, def, L, status, price, fee, rush, why, veh, split };
-    });
-  }
-  const eur = n => "€" + n.toLocaleString("nl-NL", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-  const fmtDay = s => s ? new Date(s + "T12:00").toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" }) : "datum nog kiezen";
-  function mode(P) {
-    if (P.some(p => p.status === "quote")) return "offerte";
-    if (P.some(p => p.rush)) return "spoed";
-    return "betaal";
-  }
+  const legKinds = () => kindsOf(state);
+  const legData = k => dataOf(state, k);
+  const canUpgrade = () => upgradeOk(state);
+  const plan = (country, zone) => planOf(state, country, zone);
+  const priced = () => pricedOf(state);
 
   /* ---------- Stap 1 ---------- */
   const $ = s => document.querySelector(s);
@@ -166,28 +66,18 @@
   $("#legs").addEventListener("input", e => { const f = e.target.dataset.f; if (!f) return; legData(e.target.closest("[data-leg]").dataset.leg)[f] = e.target.value; clearErr(e.target); renderSum(); });
   $("#legs").addEventListener("change", e => { const f = e.target.dataset.f; if (f !== "area" && f !== "place") return; legData(e.target.closest("[data-leg]").dataset.leg)[f] = e.target.value; clearErr(e.target); renderVeh(); renderSum(); });
 
-  const FLIGHT = /^[A-Z0-9]{2}\s?\d{1,4}[A-Z]?$/i;
   function validateLegs() {
-    let ok = true, prev = null;
-    const err = (k, f, msg) => { const el = document.getElementById(`${k}-${f}`); if (!el) return; el.closest(".f").classList.add("is-err"); el.closest(".f").querySelector(".f__err").textContent = msg; ok = false; };
-    for (const k of legKinds()) {
-      const L = legData(k), def = LEG[k], fl = (L.flight || "").trim();
-      if (def.fields.includes("area") && !L.area) err(k, "area", "Kies je gebied, of Andere plaats.");
-      if (!L.addr.trim()) err(k, "addr", "Vul een adres in.");
-      if (def.airport && !FLIGHT.test(fl)) err(k, "flight", "Vul een vluchtnummer in, zoals KL 713.");
-      if (!def.airport && fl && !FLIGHT.test(fl)) err(k, "flight", "Dit lijkt geen vluchtnummer. Bijvoorbeeld KL 713.");
-      if (!L.date) err(k, "date", "Kies een datum.");
-      if (def.fields.includes("time") && !L.time) err(k, "time", "Kies een tijd.");
-      const t = legUtc(k);
-      if (t !== null && def.fields.includes("time") && L.time && t < Date.now()) err(k, "time", "Deze tijd is al voorbij.");
-      if (t !== null && prev !== null && L.date && t < prev.t - 36 * 3600e3) err(k, "date", `Deze rit ligt vóór rit ${prev.i + 1}. Controleer de volgorde.`);
-      if (t !== null) prev = { t, i: legKinds().indexOf(k) };
+    const errs = legErrors(state);
+    document.querySelectorAll("#legs .f.is-err").forEach(box => { box.classList.remove("is-err"); box.querySelector(".f__err").textContent = ""; });
+    for (const { k, f, msg } of errs) {
+      const el = document.getElementById(`${k}-${f}`); if (!el) continue;
+      const box = el.closest(".f"); if (box.classList.contains("is-err")) continue;
+      box.classList.add("is-err"); box.querySelector(".f__err").textContent = msg;
     }
-    return ok;
+    return !errs.length;
   }
 
   /* ---------- Stap 3: passagiers en bagage ---------- */
-  const LIMITS = { pax: [1, 28], bag: [0, 24], trolley: [0, 16] };
   document.querySelector('[data-step="2"]').addEventListener("click", e => {
     const b = e.target.closest("[data-c]"); if (!b) return;
     const c = b.dataset.c, [lo, hi] = LIMITS[c];
@@ -234,11 +124,13 @@
       return `<li><b>RIT ${p.i + 1}</b><span>${p.def.title}<small>${when}${veh}</small></span>${right}</li>${p.fee ? `<li><b></b><span>Spoedtoeslag ${Math.round(NL_RUSH * 100)}%<small>alleen op deze Nederlandse rit</small></span><em>${eur(p.fee)}</em></li>` : ""}`;
     }).join("");
     $("#sumVeh").textContent = `${state.pax} ${state.pax === 1 ? "persoon" : "personen"} · ${state.bag} ${state.bag === 1 ? "koffer" : "koffers"} · ${state.trolley} ${state.trolley === 1 ? "trolley" : "trolleys"}`;
-    const total = P.reduce((s, p) => s + (p.price || 0) + p.fee, 0);
+    const sum = total(P);
     const open = P.some(p => p.status !== "ok");
-    $("#sumTotalLabel").textContent = open ? (total ? "Bekend deel" : "Totaal") : "Totaal";
-    $("#sumTotal").textContent = open && !total ? (P.some(p => p.status === "quote") ? "Offerte" : "–") : eur(total);
-    $("#sumMode").innerHTML = m === "betaal"
+    $("#sumTotalLabel").textContent = open ? (sum ? "Bekend deel" : "Totaal") : "Totaal";
+    $("#sumTotal").textContent = open && !sum ? (P.some(p => p.status === "quote") ? "Offerte" : "–") : eur(sum);
+    $("#sumMode").innerHTML = m === "betaal" && state.payOnline
+      ? "<b>Prijs bekend.</b> Je betaalt direct via de beveiligde betaalpagina van Mollie, met iDEAL of een andere methode. Na je betaling staat je rit vast."
+      : m === "betaal"
       ? "<b>Prijs bekend.</b> Verstuur je aanvraag. Wij checken je rit en mailen je een betaallink. Na je betaling staat je rit vast."
       : m === "spoed"
       ? `<b>Spoedaanvraag.</b> Je rit is binnen ${RUSH_HOURS} uur. We kijken eerst of er een chauffeur vrij is. Daarna krijg je een betaallink die 30 minuten geldig is. Een bevestigde spoedrit wordt bij annuleren niet terugbetaald.`
@@ -248,6 +140,7 @@
     ms.querySelector("span").innerHTML = $("#sumMode").innerHTML;
     $("#next").hidden = state.step === 3 || !!state.done;
     $("#send").hidden = state.step !== 3 || !!state.done;
+    $("#send .lbl").textContent = m === "betaal" && state.payOnline ? `Betalen ${eur(sum)}` : "Aanvraag versturen";
     $("#mTotal").textContent = $("#sumTotal").textContent;
     $("#mLabel").textContent = `Jouw boeking · ${P.length} ${P.length === 1 ? "rit" : "ritten"}`;
   }
@@ -260,60 +153,84 @@
     $("#prev").style.visibility = n === 0 ? "hidden" : "";
     renderSum();
   }
+  const contact = () => ({ name: val("#c-name"), email: val("#c-mail"), tel: val("#c-tel"), note: val("#c-note"), terms: $("#c-terms").checked });
   function validateContact() {
-    let ok = true;
-    const chk = (id, test, msg) => { const el = $(id), f = el.closest(".f"); const bad = !test(el.value.trim()); f.classList.toggle("is-err", bad); f.querySelector(".f__err").textContent = bad ? msg : ""; if (bad) ok = false; };
-    chk("#c-name", v => v.length > 1, "Vul je naam in.");
-    chk("#c-mail", v => /^\S+@\S+\.\S+$/.test(v), "Vul een geldig e-mailadres in.");
-    chk("#c-tel", v => v.replace(/\D/g, "").length >= 9, "Vul je telefoonnummer in, met landcode.");
-    const t = $("#c-terms").checked; $("#termsErr").textContent = t ? "" : "Ga akkoord met de voorwaarden om verder te gaan."; if (!t) ok = false;
-    return ok;
+    const errs = contactErrors(contact()), ids = { name: "#c-name", email: "#c-mail", tel: "#c-tel" };
+    for (const [f, id] of Object.entries(ids)) {
+      const e = errs.find(x => x.f === f), box = $(id).closest(".f");
+      box.classList.toggle("is-err", !!e); box.querySelector(".f__err").textContent = e ? e.msg : "";
+    }
+    const t = errs.find(x => x.f === "terms"); $("#termsErr").textContent = t ? t.msg : "";
+    return !errs.length;
   }
   $("#next").addEventListener("click", () => {
     if (state.step === 1 && !validateLegs()) { document.querySelector(".f.is-err input, .f.is-err select")?.focus(); return; }
     if (state.step < 3) { showStep(state.step + 1); document.getElementById("boeken").scrollIntoView({ block: "start" }); }
   });
 
-  /* ---------- Versturen via Netlify Forms (tot Mollie en de backend er zijn) ---------- */
+  /* ---------- Versturen ----------
+     Vaste prijs en online betalen aan: de server (/api/betaal) rekent de prijs opnieuw uit, slaat de aanvraag op
+     en maakt een Mollie-betaling. De klant gaat daarna naar de betaalpagina van Mollie.
+     Spoed, offerte, of online betalen uit: de aanvraag gaat via Netlify Forms en wij mailen een betaallink. */
   const val = id => $(id).value.trim();
   const makeRef = () => "TB-A-" + (Date.now().toString(36) + Math.random().toString(36).slice(2, 4)).slice(-6).toUpperCase();
-  function message(ref) {
-    const P = priced(), lines = [`Aanvraagcode: ${ref}`, `Soort: ${{ betaal: "vaste prijs", spoed: "SPOED, eerst beschikbaarheid checken", offerte: "offerte" }[mode(P)]}`, ""];
-    for (const p of P) {
-      const L = p.L, f = p.def.fields, tz = p.def.country === "NL" ? "NL-tijd" : "SR-tijd";
-      lines.push(`Rit ${p.i + 1}: ${p.def.title} (${p.def.country === "NL" ? "Nederland" : "Suriname"})`);
-      if (f.includes("area")) lines.push(`- Gebied: ${L.area === OTHER ? "andere plaats (offerte)" : `${L.area} (gebied ${zoneOf(L.area)})`}`);
-      if (f.includes("place")) lines.push(`- Plaats: ${L.place === "Paramaribo" ? "Paramaribo" : "andere plaats (offerte)"}`);
-      lines.push(`- Adres: ${L.addr}`);
-      lines.push(`- ${p.def.airport ? "Aankomstdatum" : "Datum"}: ${fmtDay(L.date)}${f.includes("time") && L.time ? `, ${p.k === "nl-from" ? "landing" : "ophalen"} ${L.time} (${tz})` : ""}`);
-      if ((L.flight || "").trim()) lines.push(`- Vlucht: ${L.flight.trim().toUpperCase()}`);
-      if (p.veh) lines.push(`- Voertuig: ${vehText(p.veh)}${p.veh.upgraded ? " (vrijwillige upgrade)" : ""}${p.split && p.split.length > 1 ? ` (verdeling passagiers: ${p.split.join(" + ")})` : ""}`);
-      lines.push(`- Prijs: ${p.status === "ok" ? eur(p.price) : "offerte"}${p.fee ? ` + spoedtoeslag ${eur(p.fee)}` : ""}`);
-      lines.push("");
-    }
-    lines.push(`Passagiers: ${state.pax} · grote koffers: ${state.bag} · trolleys: ${state.trolley}`);
-    lines.push(`Totaal: ${$("#sumTotalLabel").textContent} ${$("#sumTotal").textContent}`);
-    return lines.join("\n");
+  const bookingData = () => ({
+    type: state.type, dir: state.dir, trip: state.trip,
+    pax: state.pax, bag: state.bag, trolley: state.trolley, upgrade: state.upgrade,
+    legs: Object.fromEntries(legKinds().map(k => [k, legData(k)]))
+  });
+  const sendErrText = $("#sendErr span").innerHTML;
+  const showErr = html => { $("#sendErr span").innerHTML = html || sendErrText; $("#sendErr").hidden = false; };
+  const isMollie = u => { try { const x = new URL(u); return x.protocol === "https:" && (x.hostname === "mollie.com" || x.hostname.endsWith(".mollie.com")); } catch (_) { return false; } };
+
+  async function sendForm(P) {
+    const ref = makeRef(), c = contact();
+    const data = {
+      "form-name": "boeking", "bot-field": "",
+      aanvraagcode: ref, soort: mode(P), reis: summary(state, ref), totaal: $("#sumTotal").textContent,
+      naam: c.name, email: c.email, telefoon: c.tel, opmerkingen: c.note, akkoord: "ja"
+    };
+    const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() });
+    if (!r.ok) throw new Error(r.status);
+    finish(ref, mode(P));
   }
+  /* Geeft true terug als het afgehandeld is (doorgestuurd, bevestigd of een fout getoond); false = val terug op het formulier */
+  async function sendPayment() {
+    let r, j = {};
+    try {
+      r = await fetch("/api/betaal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ booking: bookingData(), contact: contact(), expected: total(priced()) }) });
+      j = await r.json().catch(() => ({}));
+    } catch (_) { return false; }
+    if (r.ok && j.checkoutUrl && isMollie(j.checkoutUrl)) {
+      try { sessionStorage.setItem("tb_pay", JSON.stringify({ id: j.paymentId, ref: j.ref })); } catch (_) {}
+      location.href = j.checkoutUrl;
+      return "redirect";
+    }
+    if (r.ok && j.ref) { finish(j.ref, "betaal"); return true; }       // aanvraag opgeslagen, betaallink volgt per mail
+    if (r.status === 409 || r.status === 422) {                          // prijs of soort is veranderd (bijv. nu spoed), of invoer klopt niet
+      if (r.status === 409) state.payOnline = false;                     // de volgende klik gaat als aanvraag, zodat de klant niet vast blijft zitten
+      render(); showStep(3);
+      showErr(j.message ? String(j.message).replace(/</g, "&lt;") : "");
+      return true;
+    }
+    return false;                                                        // server niet bereikbaar: niets opgeslagen, gebruik het formulier
+  }
+
   $("#send").addEventListener("click", async () => {
     $("#sendErr").hidden = true;
     if (!validateContact()) { document.querySelector(".f.is-err input")?.focus(); return; }
     const btn = $("#send"), label = btn.querySelector(".lbl"), was = label.textContent;
     btn.disabled = true; label.textContent = "Versturen…";
-    const ref = makeRef(), P = priced();
-    const data = {
-      "form-name": "boeking", "bot-field": "",
-      aanvraagcode: ref, soort: mode(P), reis: message(ref), totaal: $("#sumTotal").textContent,
-      naam: val("#c-name"), email: val("#c-mail"), telefoon: val("#c-tel"), opmerkingen: val("#c-note"), akkoord: "ja"
-    };
+    const P = priced();
+    let done = false;
     try {
-      const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() });
-      if (!r.ok) throw new Error(r.status);
-      finish(ref, mode(P));
+      if (state.payOnline && mode(P) === "betaal") { label.textContent = "Naar betalen…"; done = await sendPayment(); }
+      if (done === "redirect") return;                                   // knop blijft uit terwijl de browser naar Mollie gaat
+      if (!done) await sendForm(P);
     } catch (_) {
-      $("#sendErr").hidden = false;
+      showErr();
     } finally {
-      btn.disabled = false; label.textContent = was;
+      if (done !== "redirect") { btn.disabled = false; label.textContent = was; renderSum(); }
     }
   });
   $("#prev").addEventListener("click", () => showStep(Math.max(0, state.step - 1)));
@@ -370,4 +287,13 @@
   });
 
   render(); showStep(0);
+
+  /* Terug van Mollie met de terugknop: de pagina kan uit de cache komen met de knop nog uit */
+  addEventListener("pageshow", e => { if (e.persisted) { $("#send").disabled = false; renderSum(); } });
+
+  /* Staat online betalen aan? (alleen als de Mollie-sleutel op de server is ingesteld) */
+  fetch("/api/betaal", { headers: { Accept: "application/json" } })
+    .then(r => r.ok ? r.json() : {})
+    .then(j => { if (j && j.online === true) { state.payOnline = true; renderSum(); } })
+    .catch(() => {});
 })();
