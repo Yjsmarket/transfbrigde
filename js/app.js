@@ -56,7 +56,7 @@ import {
       const note = k === "sr-from"
         ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je kiest hier geen tijd. Je chauffeur volgt je vlucht. 60 minuten wachten na de werkelijke landing is inbegrepen. <a class="note__link" href="#wachten">Zo werkt het wachten</a></span></div>`
         : k === "nl-from"
-        ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je chauffeur wacht in <b>Vertrekhal 3C</b>. 60 minuten wachten na de werkelijke landing is inbegrepen.</span></div>`
+        ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je chauffeur wacht in <b>Vertrekhal 3C</b>. 75 minuten wachten na de werkelijke landing is inbegrepen.</span></div>`
         : "";
       return `<div class="leg" data-leg="${k}"><div class="leg__head"><span class="leg__n">RIT ${i + 1}</span><h4>${def.title}</h4><span class="leg__flag">${def.country === "NL" ? "NEDERLAND · NL-TIJD" : "SURINAME · SR-TIJD"}</span></div>
         <div class="grid2">${def.fields.map(f => FIELD[f](k, L)).join("")}</div>${note}</div>`;
@@ -292,6 +292,10 @@ import {
     if (WA_NUMBER) { a.href = waUrl(a.dataset.wa); a.target = "_blank"; a.rel = "noopener"; }
     else a.hidden = true;
   });
+
+  /* Link vanaf een bestemmingspagina, bijvoorbeeld index.html?reis=sr#boeken: formulier staat meteen goed */
+  const pre = new URLSearchParams(location.search).get("reis");
+  if (Object.prototype.hasOwnProperty.call(DIRS, pre)) { state.type = pre; state.dir = DIRS[pre][0][0]; }
 
   render(); showStep(0);
 

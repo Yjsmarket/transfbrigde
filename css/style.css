@@ -469,3 +469,61 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
   .nav.is-open .nav__links { display: grid; position: absolute; top: calc(100% + 8px); left: 0; right: 0; gap: 2px; padding: 10px; border-radius: 22px; background: #fff; border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(43,31,24,0.18); }
   .nav.is-open .nav__links a { padding: 13px 16px; font-size: 16px; }
 }
+
+/* ---------- Zanderij-pagina ---------- */
+.zhero { margin-top: 12px; overflow: hidden; padding: 0; border-radius: var(--r-xl); background: var(--brown-deep); color: var(--on-dark); }
+.zhero__photo { position: relative; aspect-ratio: 16 / 7; background: linear-gradient(180deg, rgba(43,31,24,0) 55%, var(--brown-deep) 100%), radial-gradient(60% 80% at 70% 20%, #7A4A1E 0%, transparent 65%), var(--brown-2); background-size: cover; background-position: center; }
+.zhero__photo.has-img { background-image: linear-gradient(180deg, rgba(43,31,24,0) 55%, var(--brown-deep) 100%), var(--img); }
+.zhero__photo .todo { position: absolute; left: 16px; top: 16px; white-space: normal; }
+.zhero__body { display: grid; gap: 12px; justify-items: start; padding: clamp(22px, 4vw, 44px); padding-top: 8px; }
+.zhero h1 { font-size: clamp(32px, 4.6vw, 56px); color: #fff; }
+.zhero__body > p { color: var(--on-dark-muted); font-size: clamp(16.5px, 1.6vw, 19px); }
+.zhero__price { font-family: var(--f-display); font-stretch: 112%; font-size: 28px; font-weight: 800; color: var(--orange) !important; }
+.zhero__btn { width: 100%; justify-content: center; }
+.zsec { padding-top: clamp(48px, 7vw, 88px); }
+.zprice { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; align-items: start; }
+.zprice__intro { display: grid; gap: 12px; }
+.zprice__intro h2 { font-size: clamp(26px, 3vw, 34px); }
+.zprice__intro p { color: var(--muted); }
+.zprice__notes { display: grid; gap: 12px; padding-left: 18px; list-style: disc; color: var(--muted); font-size: 15.5px; }
+.zprice__notes b { color: var(--text); }
+.zfeat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; padding: 14px; border-radius: var(--r-xl); background: var(--cream); }
+.zfeat li { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 22px; border-radius: var(--r-lg); background: var(--card); }
+.zfeat h3 { font-size: 18px; }
+.zfeat p { color: var(--muted); font-size: 15px; }
+.zcols { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: start; }
+.zcols article { display: grid; gap: 14px; align-content: start; }
+.zcols h2 { font-size: clamp(28px, 3.4vw, 40px); }
+.zcols p { color: var(--muted); }
+.zlist { display: grid; gap: 10px; padding-left: 18px; list-style: disc; color: var(--muted); }
+.zwait { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin-top: 6px; padding: 18px; border-radius: var(--r-lg); background: var(--cream); }
+.zwait h3 { font-size: 17px; margin-bottom: 4px; }
+.zwait p { font-size: 15px; }
+@media (max-width: 1020px) {
+  .zprice { grid-template-columns: 1fr; }
+  .zcols { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .zhero__photo { aspect-ratio: 4 / 3; }
+  .zfeat { grid-template-columns: 1fr; padding: 8px; gap: 8px; border-radius: 24px; }
+}
+
+/* Foto's luchthavens */
+.svc__img--photo { overflow: hidden; }
+.svc__img--photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.svc__img--photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(43,31,24,.15) 0%, rgba(43,31,24,.55) 100%); }
+.svc__img--photo b { position: relative; z-index: 1; color: #fff; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
+.credit { position: absolute; right: 10px; bottom: 8px; z-index: 2; font-size: 11px; color: rgba(255,255,255,.85); text-decoration: none; background: rgba(0,0,0,.35); padding: 2px 7px; border-radius: 5px; }
+.credit:hover { color: #fff; text-decoration: underline; }
+.zhero__photo .credit { bottom: auto; top: 10px; }
+.ptable th small { display: block; margin-top: 2px; font-weight: 400; font-size: .82em; opacity: .7; }
+
+/* Over ons */
+.ohero__tag { margin-top: -10px; font-style: italic; font-size: clamp(18px, 2vw, 24px); opacity: .95 !important; }
+.obar { display: block; width: 48px; height: 4px; border-radius: 4px; background: var(--orange); }
+.ohero__photo figcaption { display: inline-flex; align-items: center; gap: 5px; }
+.ohero__photo .pin { width: 13px; height: 13px; }
+.otext { display: grid; gap: clamp(36px, 5vw, 56px); max-width: 860px; }
+.otext article { display: grid; gap: 14px; justify-items: start; }
+.otext h2 { font-size: clamp(30px, 4vw, 46px); }
+.otext p { color: var(--muted); font-size: clamp(16px, 1.5vw, 18px); max-width: 720px; }
