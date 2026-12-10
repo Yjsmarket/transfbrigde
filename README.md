@@ -63,3 +63,13 @@ Gele `[...]`-labels op de site markeren wat nog ontbreekt:
 - In Netlify: formulierdetectie aanzetten en e-mailmelding voor formulier `boeking` instellen
 - Eigen verhaal en foto voor Over ons
 - KvK-nummer, voorwaarden en privacyverklaring (juridisch te controleren), domein
+
+## Postcodes → gebied (Nederland)
+
+Het gebied (A–D) en dus de prijs in Nederland volgt uit de postcode in het adres, niet meer uit een keuzelijst.
+
+- Bron: `TransferBridge_Postcodedatabase.xlsx` (CBS, peildatum 01-08-2026), omgezet naar `js/postcodes.js`.
+- Nieuwe Excel? Draai `python3 tools/postcodes.py /pad/naar/bestand.xlsx` en commit `js/postcodes.js`.
+- Volgorde: eerst uitzonderingen (postcode + huisnummer), dan gebied A–D. Niet gevonden = offerte.
+- Site en server gebruiken hetzelfde bestand; de server rekent bij betalen zelf opnieuw.
+- Adressuggesties komen van PDOK Locatieserver (gratis, geen sleutel). Valt PDOK uit, dan typt de klant het adres zelf.

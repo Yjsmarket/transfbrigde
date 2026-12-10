@@ -41,3 +41,9 @@
   for = "/bedankt.html"
   [headers.values]
     Cache-Control = "no-store"
+
+[[redirects]]
+  from = "/tools/*"
+  to = "/404"
+  status = 404
+  force = true

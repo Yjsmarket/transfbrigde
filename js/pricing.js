@@ -3,20 +3,43 @@
    De server rekent de prijs altijd zelf opnieuw uit met dit bestand; wat de browser stuurt wordt niet vertrouwd.
    Geen DOM en geen window hier: alleen gewone functies. */
 import { TB_CONFIG as C } from "./config.js";
+import { PC_ZONES, PC_EXCEPTIONS } from "./postcodes.js";
 
 const { NL_ZONES, NL_RUSH, RUSH_HOURS, SR_PRICES, SR_BAG_VEHICLE, CAPACITY, MAX_VEHICLES, TZ } = C;
 export { C as CONFIG };
 
-/* Gebieden in Nederland → corridor (A–D) */
-const AREAS = Object.entries(NL_ZONES).flatMap(([zone, d]) => d.areas.map(area => [area, zone]));
-export const zoneOf = area => (AREAS.find(([a]) => a === area) || [])[1] || null;
 export const OTHER = "Anders";
+
+/* ---------- Nederland: adres → postcode → gebied (A–D) ----------
+   Het gebied volgt uit de postcode (en bij een paar postcodes het huisnummer) in het adres,
+   via de postcodedatabase in js/postcodes.js. Staat de postcode er niet in: offerte. */
+const PC_RE = /\b(\d{4})\s?([A-Za-z]{2})\b/g;
+export function parseAddr(addr) {
+  const s = String(addr || ""), all = [...s.matchAll(PC_RE)];
+  if (!all.length) return { pc: null, nr: null };
+  const m = all[all.length - 1], pc = (m[1] + m[2]).toUpperCase();
+  const nums = [...s.slice(0, m.index).matchAll(/\d+/g)];
+  return { pc, nr: nums.length ? Number(nums[nums.length - 1][0]) : null };
+}
+const pick = (spec, item) => { for (const part of spec.split(";")) { const [z, list] = part.split(":"); if (list.split(",").includes(item)) return z; } return null; };
+export function zoneOfPc(pc, nr) {
+  if (!pc || !/^\d{4}[A-Z]{2}$/.test(pc)) return null;
+  if (Object.prototype.hasOwnProperty.call(PC_EXCEPTIONS, pc)) {
+    const z = nr ? pick(PC_EXCEPTIONS[pc], String(nr)) : null;
+    return z && z !== "E" ? z : null;
+  }
+  const spec = Object.prototype.hasOwnProperty.call(PC_ZONES, pc.slice(0, 4)) ? PC_ZONES[pc.slice(0, 4)] : null;
+  return spec ? pick(spec, pc.slice(4)) : null;
+}
+/* { pc, zone }: pc null = geen postcode gevonden; zone null = buiten de vaste gebieden (offerte) */
+export function nlZone(addr) { const { pc, nr } = parseAddr(addr); return { pc, zone: zoneOfPc(pc, nr) }; }
+export const fmtPc = pc => pc ? pc.slice(0, 4) + " " + pc.slice(4) : "";
 export const SR_CITY = "Paramaribo";
 
 /* Ritdelen. airport: de klant wordt op het vliegveld opgehaald (vluchtnummer verplicht). */
 export const LEG = {
-  "nl-to":   { country: "NL", title: "Naar Schiphol", airport: false, fields: ["area", "addr", "date", "time", "flight"] },
-  "nl-from": { country: "NL", title: "Van Schiphol",  airport: true,  fields: ["flight", "date", "time", "area", "addr"] },
+  "nl-to":   { country: "NL", title: "Naar Schiphol", airport: false, fields: ["addr", "date", "time", "flight"] },
+  "nl-from": { country: "NL", title: "Van Schiphol",  airport: true,  fields: ["flight", "date", "time", "addr"] },
   "sr-from": { country: "SR", title: "Van Zanderij",  airport: true,  fields: ["flight", "date", "place", "addr"] },
   "sr-to":   { country: "SR", title: "Naar Zanderij", airport: false, fields: ["place", "addr", "date", "time", "flight"] }
 };
@@ -34,7 +57,7 @@ export function legKinds(b) {
   if (b.type === "sr") return b.dir === "from" ? ["sr-from", ...(r ? ["sr-to"] : [])] : ["sr-to", ...(r ? ["sr-from"] : [])];
   return b.dir === "out" ? ["nl-to", "sr-from", ...(r ? ["sr-to", "nl-from"] : [])] : ["sr-to", "nl-from", ...(r ? ["nl-to", "sr-from"] : [])];
 }
-export const emptyLeg = () => ({ area: "", place: SR_CITY, addr: "", date: "", time: "", flight: "" });
+export const emptyLeg = () => ({ place: SR_CITY, addr: "", date: "", time: "", flight: "" });
 export const legData = (b, k) => (b.legs[k] ||= emptyLeg());
 
 /* ---------- Tijdzones ---------- */
@@ -96,10 +119,10 @@ export function priced(b, now = Date.now()) {
     const def = LEG[k], L = legData(b, k), t = legUtc(b, k);
     let status = "ok", price = null, why = "", veh = null, split = null;
     if (def.country === "NL") {
-      const zone = L.area && L.area !== OTHER ? zoneOf(L.area) : null;
+      const { pc, zone } = nlZone(L.addr);
       veh = plan(b, "NL", zone);
-      if (!L.area) { status = "todo"; why = "kies je gebied"; }
-      else if (!zone) { status = "quote"; why = "andere plaats"; }
+      if (!pc) { status = "todo"; why = "vul je postcode in"; }
+      else if (!zone) { status = "quote"; why = "buiten onze vaste gebieden"; }
       else if (!veh) { status = "quote"; why = "groep"; }
       else price = nlCost(veh, zone);
     } else {
@@ -134,8 +157,8 @@ export function validateLegs(b, now = Date.now()) {
   let prev = null;
   for (const k of legKinds(b)) {
     const L = legData(b, k), def = LEG[k], fl = (L.flight || "").trim();
-    if (def.fields.includes("area") && !L.area) err(k, "area", "Kies je gebied, of Andere plaats.");
     if (!L.addr.trim()) err(k, "addr", "Vul een adres in.");
+    else if (def.country === "NL" && !parseAddr(L.addr).pc) err(k, "addr", "Vul je adres in met postcode, bijvoorbeeld Damrak 1, 1012 LG Amsterdam.");
     if (def.airport && !FLIGHT.test(fl)) err(k, "flight", "Vul een vluchtnummer in, zoals KL 713.");
     if (!def.airport && fl && !FLIGHT.test(fl)) err(k, "flight", "Dit lijkt geen vluchtnummer. Bijvoorbeeld KL 713.");
     if (!L.date) err(k, "date", "Kies een datum.");
@@ -185,14 +208,12 @@ export function sanitizeBooking(raw) {
     if (date && (!DATE.test(date) || !realDate(date))) throw new Error("ongeldige datum");
     if (time && !TIME.test(time)) throw new Error("ongeldige tijd");
     b.legs[k] = {
-      area: def.fields.includes("area") ? str(L.area, 60) : "",
       place: def.fields.includes("place") ? (str(L.place, 60) === SR_CITY ? SR_CITY : OTHER) : SR_CITY,
       addr: str(L.addr, MAX_LEN.addr),
       date,
       time: def.fields.includes("time") ? time : "",
       flight: str(L.flight, MAX_LEN.flight)
     };
-    if (b.legs[k].area && b.legs[k].area !== OTHER && !zoneOf(b.legs[k].area)) throw new Error("onbekend gebied");
   }
   if (b.upgrade && !canUpgrade(b)) b.upgrade = false;
   return b;
@@ -214,7 +235,7 @@ export function summary(b, ref, now = Date.now()) {
   for (const p of P) {
     const L = p.L, f = p.def.fields, tz = p.def.country === "NL" ? "NL-tijd" : "SR-tijd";
     lines.push(`Rit ${p.i + 1}: ${p.def.title} (${p.def.country === "NL" ? "Nederland" : "Suriname"})`);
-    if (f.includes("area")) lines.push(`- Gebied: ${L.area === OTHER ? "andere plaats (offerte)" : `${L.area} (gebied ${zoneOf(L.area)})`}`);
+    if (p.def.country === "NL") { const z = nlZone(L.addr); lines.push(`- Gebied: ${z.zone ? `${z.zone} (postcode ${fmtPc(z.pc)})` : z.pc ? `buiten de vaste gebieden, postcode ${fmtPc(z.pc)} (offerte)` : "geen postcode"}`); }
     if (f.includes("place")) lines.push(`- Plaats: ${L.place === SR_CITY ? SR_CITY : "andere plaats (offerte)"}`);
     lines.push(`- Adres: ${L.addr}`);
     lines.push(`- ${p.def.airport ? "Aankomstdatum" : "Datum"}: ${fmtDay(L.date)}${f.includes("time") && L.time ? `, ${p.k === "nl-from" ? "landing" : "ophalen"} ${L.time} (${tz})` : ""}`);

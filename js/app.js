@@ -1,6 +1,6 @@
 import {
   CONFIG, LEG, DIRS, OTHER, LIMITS, NL_ZONES, NL_RUSH, RUSH_HOURS, MAX_VEHICLES,
-  zoneOf, legKinds as kindsOf, legData as dataOf, canUpgrade as upgradeOk, plan as planOf, vehText,
+  nlZone, fmtPc, legKinds as kindsOf, legData as dataOf, canUpgrade as upgradeOk, plan as planOf, vehText,
   priced as pricedOf, mode, total, eur, fmtDay, validateLegs as legErrors, validateContact as contactErrors, summary
 } from "./pricing.js";
 
@@ -43,13 +43,23 @@ import {
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const opt = (v, label, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${label}</option>`;
   const FIELD = {
-    area: (k, L) => `<div class="f"><label for="${k}-area">${k === "nl-to" ? "Ophalen in" : "Afzetten in"}</label><select id="${k}-area" data-f="area">${opt("", "Kies je gebied", L.area)}${Object.entries(NL_ZONES).map(([z, d]) => `<optgroup label="Gebied ${z}: auto ${eur(d.auto)}, bus ${eur(d.bus)}">${d.areas.map(a => opt(a, a, L.area)).join("")}</optgroup>`).join("")}${opt(OTHER, "Andere plaats (offerte)", L.area)}</select><span class="f__err"></span></div>`,
     place: (k, L) => `<div class="f"><label for="${k}-place">${k === "sr-from" ? "Bestemming" : "Ophalen in"}</label><select id="${k}-place" data-f="place">${opt("Paramaribo", "Paramaribo", L.place)}${opt("Anders", "Andere plaats in Suriname (offerte)", L.place)}</select><span class="f__err"></span></div>`,
-    addr: (k, L) => `<div class="f"><label for="${k}-addr">${{ "nl-to": "Ophaaladres", "nl-from": "Afleveradres", "sr-from": "Adres in Suriname", "sr-to": "Ophaaladres in Suriname" }[k]}</label><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="street-address" placeholder="${LEG[k].country === "SR" ? "Straat, wijk, district" : "Straat, huisnummer, postcode"}"><span class="f__err"></span></div>`,
+    addr: (k, L) => LEG[k].country === "NL"
+      ? `<div class="f f--wide f--ac"><label for="${k}-addr">${k === "nl-to" ? "Ophaaladres" : "Afleveradres"}</label><div class="ac-wrap"><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${k}-addr-list" aria-describedby="${k}-addr-hint" placeholder="Begin met je straat of postcode"><ul class="ac" id="${k}-addr-list" role="listbox" aria-label="Adressuggesties" hidden></ul></div><span class="f__hint" id="${k}-addr-hint" aria-live="polite">${zoneHint(L.addr)}</span><span class="f__err"></span></div>`
+      : `<div class="f"><label for="${k}-addr">${{ "nl-to": "Ophaaladres", "nl-from": "Afleveradres", "sr-from": "Adres in Suriname", "sr-to": "Ophaaladres in Suriname" }[k]}</label><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="street-address" placeholder="${LEG[k].country === "SR" ? "Straat, wijk, district" : "Straat, huisnummer, postcode"}"><span class="f__err"></span></div>`,
     flight: (k, L) => `<div class="f"><label for="${k}-flight">Vluchtnummer${LEG[k].airport ? "" : " (optioneel)"}</label><input id="${k}-flight" data-f="flight" value="${esc(L.flight || "")}" placeholder="Bijv. KL 713" autocapitalize="characters"><span class="f__err"></span></div>`,
     date: (k, L) => `<div class="f"><label for="${k}-date">${LEG[k].airport ? "Aankomstdatum" : "Datum"}</label><input id="${k}-date" data-f="date" type="date" value="${L.date}" min="${isoDay(new Date())}"><span class="f__err"></span></div>`,
     time: (k, L) => `<div class="f"><label for="${k}-time">${k === "nl-from" ? "Geplande landingstijd" : "Ophaaltijd"}</label><input id="${k}-time" data-f="time" type="time" value="${L.time}"><span class="f__err"></span></div>`
   };
+  /* Gebied en prijs onder het adresveld (Nederland) */
+  function zoneHint(addr) {
+    if (!addr.trim()) return "Kies je adres uit de lijst. Je gebied en prijs zie je dan meteen.";
+    const { pc, zone } = nlZone(addr);
+    if (!pc) return "Vul ook je postcode in, dan zie je je prijs.";
+    if (!zone) return `Postcode ${fmtPc(pc)} valt buiten onze vaste gebieden. Je krijgt een offerte.`;
+    const d = NL_ZONES[zone];
+    return `<b>Gebied ${zone}</b> · auto ${eur(d.auto)}, bus ${eur(d.bus)}`;
+  }
   function renderLegs() {
     $("#legs").innerHTML = legKinds().map((k, i) => {
       const def = LEG[k], L = legData(k);
@@ -63,8 +73,76 @@ import {
     }).join("");
   }
   const clearErr = el => { const f = el.closest(".f"); if (f) { f.classList.remove("is-err"); f.querySelector(".f__err").textContent = ""; } };
-  $("#legs").addEventListener("input", e => { const f = e.target.dataset.f; if (!f) return; legData(e.target.closest("[data-leg]").dataset.leg)[f] = e.target.value; clearErr(e.target); renderSum(); });
-  $("#legs").addEventListener("change", e => { const f = e.target.dataset.f; if (f !== "area" && f !== "place") return; legData(e.target.closest("[data-leg]").dataset.leg)[f] = e.target.value; clearErr(e.target); renderVeh(); renderSum(); });
+  $("#legs").addEventListener("input", e => {
+    const f = e.target.dataset.f; if (!f) return;
+    const k = e.target.closest("[data-leg]").dataset.leg;
+    legData(k)[f] = e.target.value; clearErr(e.target);
+    if (f === "addr" && LEG[k].country === "NL") { const h = document.getElementById(`${k}-addr-hint`); if (h) h.innerHTML = zoneHint(e.target.value); renderVeh(); }
+    renderSum();
+  });
+  $("#legs").addEventListener("change", e => { const f = e.target.dataset.f; if (f !== "place") return; legData(e.target.closest("[data-leg]").dataset.leg)[f] = e.target.value; clearErr(e.target); renderVeh(); renderSum(); });
+
+  /* ---------- Adressuggesties (Nederland) via PDOK Locatieserver ----------
+     Gratis adresdatabase van de overheid, geen sleutel nodig. Werkt PDOK even niet,
+     dan typt de klant het adres gewoon zelf; de prijs komt uit de eigen postcodelijst. */
+  const PDOK = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/suggest";
+  const ac = { input: null, items: [], idx: -1, timer: 0, ctrl: null };
+  const acList = () => ac.input && document.getElementById(ac.input.getAttribute("aria-controls"));
+  function acClose() {
+    const ul = acList(); clearTimeout(ac.timer); ac.ctrl?.abort();
+    if (ul) { ul.hidden = true; ul.textContent = ""; }
+    if (ac.input) { ac.input.setAttribute("aria-expanded", "false"); ac.input.removeAttribute("aria-activedescendant"); }
+    ac.items = []; ac.idx = -1;
+  }
+  function acShow() {
+    const ul = acList(); if (!ul) return;
+    ul.textContent = "";
+    ac.items.forEach((t, i) => {
+      const li = document.createElement("li");
+      li.id = `${ul.id}-${i}`; li.setAttribute("role", "option"); li.textContent = t;
+      li.setAttribute("aria-selected", String(i === ac.idx));
+      li.addEventListener("mousedown", e => { e.preventDefault(); acPick(i); });
+      ul.append(li);
+    });
+    ul.hidden = !ac.items.length;
+    ac.input.setAttribute("aria-expanded", String(!!ac.items.length));
+    if (ac.idx >= 0) ac.input.setAttribute("aria-activedescendant", `${ul.id}-${ac.idx}`); else ac.input.removeAttribute("aria-activedescendant");
+  }
+  function acPick(i) {
+    const input = ac.input, t = ac.items[i]; if (!input || !t) return;
+    input.value = t; acClose();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  async function acFetch(input, q) {
+    ac.ctrl?.abort(); ac.ctrl = new AbortController();
+    try {
+      const r = await fetch(`${PDOK}?q=${encodeURIComponent(q)}&fq=type:adres&rows=6`, { signal: ac.ctrl.signal });
+      if (!r.ok) return;
+      const docs = (await r.json())?.response?.docs;
+      if (ac.input !== input || document.activeElement !== input) return;
+      ac.items = Array.isArray(docs) ? docs.map(d => d && d.weergavenaam).filter(t => typeof t === "string" && t.length <= 200) : [];
+      ac.idx = -1; acShow();
+    } catch (_) { /* geen suggesties: klant typt zelf verder */ }
+  }
+  $("#legs").addEventListener("input", e => {
+    const el = e.target; if (el.getAttribute("role") !== "combobox" || !e.isTrusted) return;
+    if (ac.input !== el) { acClose(); ac.input = el; }
+    clearTimeout(ac.timer);
+    const q = el.value.trim();
+    if (q.length < 3) { acClose(); return; }
+    ac.timer = setTimeout(() => acFetch(el, q), 220);
+  });
+  $("#legs").addEventListener("keydown", e => {
+    if (e.target !== ac.input || !ac.items.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = ac.items.length;
+      ac.idx = e.key === "ArrowDown" ? (ac.idx + 1) % n : (ac.idx <= 0 ? n - 1 : ac.idx - 1);
+      acShow();
+    } else if (e.key === "Enter" && ac.idx >= 0) { e.preventDefault(); acPick(ac.idx); }
+    else if (e.key === "Escape") { e.preventDefault(); acClose(); }
+  });
+  $("#legs").addEventListener("focusout", e => { if (e.target === ac.input) setTimeout(() => { if (document.activeElement !== ac.input) acClose(); }, 120); });
 
   function validateLegs() {
     const errs = legErrors(state);
@@ -98,8 +176,8 @@ import {
   function renderVeh() {
     ["pax", "bag", "trolley"].forEach(c => $("#c-" + c).textContent = state[c]);
     const countries = [...new Set(legKinds().map(k => LEG[k].country))];
-    const nlZone = zoneOf(legKinds().map(k => legData(k).area).find(a => zoneOf(a)) || "");
-    const plans = countries.map(c => [c, plan(c, nlZone)]);
+    const zone = legKinds().filter(k => LEG[k].country === "NL").map(k => nlZone(legData(k).addr).zone).find(Boolean) || null;
+    const plans = countries.map(c => [c, plan(c, zone)]);
     let html;
     if (plans.some(([, p]) => !p)) {
       html = `<div class="veh"><span class="veh__ico"><svg aria-hidden="true"><use href="#bus"/></svg></span><span><strong>Groepsvervoer op maat</strong><span>Zoveel mensen of bagage past niet in ${MAX_VEHICLES} voertuigen. Je krijgt een vrijblijvende prijsopgave.</span></span></div>`;
@@ -120,7 +198,7 @@ import {
     $("#sumLegs").innerHTML = P.map(p => {
       const when = `${fmtDay(p.L.date)}${p.def.fields.includes("time") && p.L.time ? " · " + p.L.time : p.k === "sr-from" ? " · op je landingstijd" : ""}`;
       const veh = p.veh ? ` · ${vehText(p.veh)}` : "";
-      const right = p.status === "ok" ? `<em>${eur(p.price)}</em>` : p.status === "quote" ? `<em class="q">offerte</em>` : `<em class="q">kies gebied</em>`;
+      const right = p.status === "ok" ? `<em>${eur(p.price)}</em>` : p.status === "quote" ? `<em class="q">offerte</em>` : `<em class="q">postcode?</em>`;
       return `<li><b>RIT ${p.i + 1}</b><span>${p.def.title}<small>${when}${veh}</small></span>${right}</li>${p.fee ? `<li><b></b><span>Spoedtoeslag ${Math.round(NL_RUSH * 100)}%<small>alleen op deze Nederlandse rit</small></span><em>${eur(p.fee)}</em></li>` : ""}`;
     }).join("");
     $("#sumVeh").textContent = `${state.pax} ${state.pax === 1 ? "persoon" : "personen"} · ${state.bag} ${state.bag === 1 ? "koffer" : "koffers"} · ${state.trolley} ${state.trolley === 1 ? "trolley" : "trolleys"}`;

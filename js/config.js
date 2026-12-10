@@ -3,7 +3,7 @@
    zodat beide precies hetzelfde rekenen. Later komen deze waarden uit de database. */
 export const TB_CONFIG = {
   /* Nederland: Schiphol, beide richtingen. Prijs per voertuig per enkele rit, geen retourkorting.
-     [postcodegrenzen nog gezamenlijk vastleggen vóór livegang] */
+     Welke postcode bij welk gebied hoort staat in js/postcodes.js (gemaakt met tools/postcodes.py). */
   NL_ZONES: {
     A: { auto: 50, bus: 60, areas: ["Amsterdam Zuid", "Amsterdam West", "Amsterdam Nieuw-West", "Amstelveen", "Badhoevedorp", "Hoofddorp"] },
     B: { auto: 55, bus: 65, areas: ["Amsterdam Oost", "Amsterdam Zuidoost", "Diemen", "Duivendrecht"] },
