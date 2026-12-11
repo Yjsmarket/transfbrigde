@@ -536,3 +536,16 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
 .ac li:hover, .ac li[aria-selected="true"] { background: var(--cream); }
 .f__hint { font-size: 13.5px; color: var(--muted); }
 .f__hint b { color: var(--brown); }
+
+/* Juridische teksten */
+.legal h3 { font-size: 17px; margin-top: 4px; }
+.legal ol { display: grid; gap: 8px; padding-left: 22px; list-style: decimal; }
+.legal ol ul { margin-top: 8px; gap: 6px; }
+.legal__meta { font-family: var(--f-mono); font-size: 13px; letter-spacing: .02em; }
+.legal__contact { list-style: none !important; padding-left: 0 !important; gap: 4px !important; }
+.legal__toc { padding: 14px 18px; border-radius: 16px; background: var(--cream); }
+.legal__toc summary { cursor: pointer; font-weight: 700; min-height: 28px; }
+.legal__toc ol { margin-top: 10px; gap: 4px; }
+.legal__toc a { text-decoration: none !important; }
+.legal h2[id] { scroll-margin-top: 100px; }
+.f__sub { font-size: 14px; color: var(--muted); margin-top: 6px; }

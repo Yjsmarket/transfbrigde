@@ -7,7 +7,7 @@
 import { randomBytes } from "node:crypto";
 import {
   sanitizeBooking, sanitizeContact, validateLegs, validateContact,
-  priced, mode, total, summary, eur
+  priced, mode, total, summary, eur, travellerText
 } from "../../js/pricing.js";
 import { json, originOf, isLocal, mollieKey, isTestKey, mollie, saveForm, readBody } from "../lib/server.mjs";
 
@@ -54,7 +54,7 @@ export default async req => {
   const ref = newRef();
   const form = {
     aanvraagcode: ref, soort: "betaal", reis: summary(booking, ref, now), totaal: eur(amount),
-    naam: contact.name, email: contact.email, telefoon: contact.tel, opmerkingen: contact.note, akkoord: "ja"
+    naam: contact.name, email: contact.email, telefoon: contact.tel, reiziger: travellerText(contact), opmerkingen: contact.note, akkoord: "ja"
   };
 
   /* Online betalen staat uit: alleen de aanvraag bewaren, TransferBridge mailt een betaallink. */

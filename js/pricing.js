@@ -50,6 +50,7 @@ export const DIRS = {
 };
 export const LIMITS = { pax: [1, 28], bag: [0, 24], trolley: [0, 16] };
 export const MAX_LEN = { addr: 200, flight: 12, name: 100, email: 200, tel: 40, note: 1000 };
+export const travellerText = c => (c.tname || c.ttel) ? `${c.tname || "naam niet opgegeven"} · ${c.ttel || "geen nummer"}` : "";
 
 export function legKinds(b) {
   const r = b.trip === "retour";
@@ -176,6 +177,7 @@ export function validateContact(c) {
   if (c.name.trim().length < 2) err("name", "Vul je naam in.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim())) err("email", "Vul een geldig e-mailadres in.");
   if (c.tel.replace(/\D/g, "").length < 9) err("tel", "Vul je telefoonnummer in, met landcode.");
+  if (c.ttel && c.ttel.replace(/\D/g, "").length < 7) err("ttel", "Vul het telefoonnummer van de reiziger in, met landcode.");
   if (c.terms !== true) err("terms", "Ga akkoord met de voorwaarden om verder te gaan.");
   return errs;
 }
@@ -225,6 +227,8 @@ export function sanitizeContact(raw) {
     email: str(raw.email, MAX_LEN.email).trim(),
     tel: str(raw.tel, MAX_LEN.tel).trim(),
     note: str(raw.note, MAX_LEN.note).trim(),
+    tname: str(raw.tname, MAX_LEN.name).trim(),
+    ttel: str(raw.ttel, MAX_LEN.tel).trim(),
     terms: raw.terms === true
   };
 }

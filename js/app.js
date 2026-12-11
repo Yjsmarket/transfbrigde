@@ -1,7 +1,7 @@
 import {
   CONFIG, LEG, DIRS, OTHER, LIMITS, NL_ZONES, NL_RUSH, RUSH_HOURS, MAX_VEHICLES,
   nlZone, fmtPc, legKinds as kindsOf, legData as dataOf, canUpgrade as upgradeOk, plan as planOf, vehText,
-  priced as pricedOf, mode, total, eur, fmtDay, validateLegs as legErrors, validateContact as contactErrors, summary
+  priced as pricedOf, mode, total, eur, fmtDay, validateLegs as legErrors, validateContact as contactErrors, summary, travellerText
 } from "./pricing.js";
 
 (() => {
@@ -64,7 +64,7 @@ import {
     $("#legs").innerHTML = legKinds().map((k, i) => {
       const def = LEG[k], L = legData(k);
       const note = k === "sr-from"
-        ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je kiest hier geen tijd. Je chauffeur volgt je vlucht. 60 minuten wachten na de werkelijke landing is inbegrepen. <a class="note__link" href="#wachten">Zo werkt het wachten</a></span></div>`
+        ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je kiest hier geen tijd. Je chauffeur volgt je vlucht. De tijd voor paspoortcontrole, bagage en douane is inbegrepen, zonder wachtkosten. <a class="note__link" href="#wachten">Zo werkt het wachten</a></span></div>`
         : k === "nl-from"
         ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je chauffeur wacht in <b>Vertrekhal 3C</b>. 75 minuten wachten na de werkelijke landing is inbegrepen.</span></div>`
         : "";
@@ -231,9 +231,9 @@ import {
     $("#prev").style.visibility = n === 0 ? "hidden" : "";
     renderSum();
   }
-  const contact = () => ({ name: val("#c-name"), email: val("#c-mail"), tel: val("#c-tel"), note: val("#c-note"), terms: $("#c-terms").checked });
+  const contact = () => ({ name: val("#c-name"), email: val("#c-mail"), tel: val("#c-tel"), tname: val("#c-tname"), ttel: val("#c-ttel"), note: val("#c-note"), terms: $("#c-terms").checked });
   function validateContact() {
-    const errs = contactErrors(contact()), ids = { name: "#c-name", email: "#c-mail", tel: "#c-tel" };
+    const errs = contactErrors(contact()), ids = { name: "#c-name", email: "#c-mail", tel: "#c-tel", ttel: "#c-ttel" };
     for (const [f, id] of Object.entries(ids)) {
       const e = errs.find(x => x.f === f), box = $(id).closest(".f");
       box.classList.toggle("is-err", !!e); box.querySelector(".f__err").textContent = e ? e.msg : "";
@@ -266,7 +266,7 @@ import {
     const data = {
       "form-name": "boeking", "bot-field": "",
       aanvraagcode: ref, soort: mode(P), reis: summary(state, ref), totaal: $("#sumTotal").textContent,
-      naam: c.name, email: c.email, telefoon: c.tel, opmerkingen: c.note, akkoord: "ja"
+      naam: c.name, email: c.email, telefoon: c.tel, reiziger: travellerText(c), opmerkingen: c.note, akkoord: "ja"
     };
     const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() });
     if (!r.ok) throw new Error(r.status);
@@ -326,7 +326,7 @@ import {
       ["now", m === "spoed" ? "Wij zoeken een chauffeur" : m === "offerte" ? "Je krijgt een prijsopgave" : "Wij checken je rit",
         m === "spoed" ? "Is er een vrij? Dan krijg je een betaallink die 30 minuten geldig is." : m === "offerte" ? "Vrijblijvend, per e-mail. Je betaalt nu niets." : "Daarna mailen we je een betaallink."],
       ["", "Betalen en klaar", "Na je betaling staat je rit vast en krijg je je boekingsnummer."],
-      ["", "Gegevens van je chauffeur", "Binnen 24 uur voor je rit krijg je de naam en het nummer van je chauffeur, en het merk, de kleur en het kenteken van de auto."]
+      ["", "Gegevens van je chauffeur", "Vóór je rit krijg je de naam en het nummer van je chauffeur, en het merk, de kleur en het kenteken van de auto."]
     ];
     $("#doneCard").innerHTML = `<div class="done"><h3>Bedankt. We hebben je aanvraag ontvangen.</h3>
       <p class="card__hint" style="margin:0">Vragen over je aanvraag? Mail <a href="mailto:${MAIL_BOOKINGS}">${MAIL_BOOKINGS}</a>.</p>
