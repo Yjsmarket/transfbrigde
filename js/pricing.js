@@ -190,6 +190,9 @@ const str = (v, max) => {
   if (typeof v !== "string" || v.length > max) throw new Error("ongeldige invoer");
   return v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
 };
+/* Velden van één regel: witregels en tabs worden een spatie, zodat niemand nep-regels
+   (zoals "- Prijs: € 5") in de samenvatting van de boekingsmail kan zetten. */
+const line = (v, max) => str(v, max).replace(/[\r\n\t]/g, " ");
 const int = (v, [lo, hi]) => { if (!Number.isInteger(v) || v < lo || v > hi) throw new Error("ongeldige aantallen"); return v; };
 const oneOf = (v, list) => { if (!list.includes(v)) throw new Error("ongeldige keuze"); return v; };
 export function sanitizeBooking(raw) {
@@ -206,15 +209,15 @@ export function sanitizeBooking(raw) {
   const legsIn = raw.legs && typeof raw.legs === "object" ? raw.legs : {};
   for (const k of legKinds(b)) {
     const L = legsIn[k] || {}, def = LEG[k];
-    const date = str(L.date, 10), time = str(L.time, 5);
+    const date = line(L.date, 10), time = line(L.time, 5);
     if (date && (!DATE.test(date) || !realDate(date))) throw new Error("ongeldige datum");
     if (time && !TIME.test(time)) throw new Error("ongeldige tijd");
     b.legs[k] = {
-      place: def.fields.includes("place") ? (str(L.place, 60) === SR_CITY ? SR_CITY : OTHER) : SR_CITY,
-      addr: str(L.addr, MAX_LEN.addr),
+      place: def.fields.includes("place") ? (line(L.place, 60) === SR_CITY ? SR_CITY : OTHER) : SR_CITY,
+      addr: line(L.addr, MAX_LEN.addr),
       date,
       time: def.fields.includes("time") ? time : "",
-      flight: str(L.flight, MAX_LEN.flight)
+      flight: line(L.flight, MAX_LEN.flight)
     };
   }
   if (b.upgrade && !canUpgrade(b)) b.upgrade = false;
@@ -223,12 +226,12 @@ export function sanitizeBooking(raw) {
 export function sanitizeContact(raw) {
   if (!raw || typeof raw !== "object") throw new Error("ongeldige invoer");
   return {
-    name: str(raw.name, MAX_LEN.name).trim(),
-    email: str(raw.email, MAX_LEN.email).trim(),
-    tel: str(raw.tel, MAX_LEN.tel).trim(),
+    name: line(raw.name, MAX_LEN.name).trim(),
+    email: line(raw.email, MAX_LEN.email).trim(),
+    tel: line(raw.tel, MAX_LEN.tel).trim(),
     note: str(raw.note, MAX_LEN.note).trim(),
-    tname: str(raw.tname, MAX_LEN.name).trim(),
-    ttel: str(raw.ttel, MAX_LEN.tel).trim(),
+    tname: line(raw.tname, MAX_LEN.name).trim(),
+    ttel: line(raw.ttel, MAX_LEN.tel).trim(),
     terms: raw.terms === true
   };
 }

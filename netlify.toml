@@ -36,6 +36,7 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
     Strict-Transport-Security = "max-age=31536000"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; connect-src 'self' https://api.pdok.nl; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 [[headers]]
   for = "/bedankt.html"
@@ -44,6 +45,31 @@
 
 [[redirects]]
   from = "/tools/*"
+  to = "/404"
+  status = 404
+  force = true
+
+# Oude ontwerpbestanden en npm-bestanden zijn niet voor bezoekers.
+[[redirects]]
+  from = "/ontwerp/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/node_modules/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package-lock.json"
   to = "/404"
   status = 404
   force = true

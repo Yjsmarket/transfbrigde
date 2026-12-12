@@ -4,9 +4,12 @@
    zodat TransferBridge een mail krijgt. */
 import { json, originOf, mollieKey, isTestKey, isPaymentId, mollie, saveForm, readBody } from "../lib/server.mjs";
 import { eur } from "../../js/pricing.js";
+import { getStore } from "@netlify/blobs";
 
 /* Geen rateLimit hier: het gratis Netlify-abonnement staat 2 regels per project toe (betaal + status).
-   Deze functie vraagt elke melding zelf na bij Mollie, dus een nep-melding doet niets. */
+   Deze functie vraagt elke melding zelf na bij Mollie, dus een nep-melding doet niets.
+   Tegen herhaalde meldingen voor hetzelfde id onthouden we in Netlify Blobs de laatst opgeslagen status:
+   is die gelijk, dan slaan we niets opnieuw op. Werkt Blobs niet, dan slaan we gewoon op. */
 export const config = { path: "/api/mollie-webhook" };
 
 const STATUS = {
@@ -40,6 +43,12 @@ export default async req => {
   else if (p.status === "paid" && refunded > 0) status = `terugbetaald: ${eur(refunded)}`;
   if (!status) return json(200, {});                // open of pending: nog niets te melden
 
+  let store = null;
+  try {
+    store = getStore({ name: "mollie-webhook", consistency: "strong" });
+    if (await store.get(p.id) === status) return json(200, {});   // al gemeld: niets nieuws
+  } catch (e) { store = null; console.error(`Blobs: ${e.message}`); }
+
   try {
     await saveForm(origin, "betaling", {
       aanvraagcode: String(p.metadata?.ref || "onbekend").slice(0, 40),
@@ -53,6 +62,10 @@ export default async req => {
   } catch (e) {
     console.error(e.message);
     return json(500, {});                             // niet bewaard: laat Mollie het opnieuw proberen
+  }
+  if (store) {
+    try { await store.set(p.id, status); }
+    catch (e) { console.error(`Blobs: ${e.message}`); }  // melding is al bewaard, dus toch 200
   }
   return json(200, {});
 };
