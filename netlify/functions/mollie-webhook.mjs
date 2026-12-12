@@ -19,8 +19,24 @@ const STATUS = {
   expired: "verlopen (niet betaald)"
 };
 
-export default async req => {
+/* Eigen limiet per IP-adres (Netlify heeft geen rateLimit-regel meer over): zo kan niemand met
+   verzonnen id's eindeloos aanvragen bij Mollie veroorzaken. Werkt Blobs niet, dan laten we alles door. */
+const IP_LIMIT = 60;   // per minuut; Mollie zelf stuurt er veel minder
+async function tooMany(ip) {
+  if (!ip) return false;
+  try {
+    const store = getStore({ name: "mollie-webhook-ip", consistency: "strong" });
+    const minute = Math.floor(Date.now() / 60000), key = ip.replace(/[^0-9a-fA-F.:]/g, "_");
+    const cur = (await store.get(key, { type: "json" })) || {};
+    const count = cur.m === minute ? cur.n + 1 : 1;
+    await store.setJSON(key, { m: minute, n: count });
+    return count > IP_LIMIT;
+  } catch (e) { console.error(`Blobs: ${e.message}`); return false; }
+}
+
+export default async (req, context) => {
   if (req.method !== "POST") return json(405, {});
+  if (await tooMany(context?.ip)) return json(429, {});   // Mollie probeert het later gewoon opnieuw
   const origin = originOf(req), key = mollieKey(origin);
   if (!key) return json(200, {});
 

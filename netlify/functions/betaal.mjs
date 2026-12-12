@@ -15,7 +15,7 @@ const MAX_AMOUNT = 5000;   // veiligheidsgrens: hogere bedragen gaan altijd via 
 
 export const config = {
   path: "/api/betaal",
-  rateLimit: { windowLimit: 20, windowSize: 60, aggregateBy: ["ip", "domain"] }
+  rateLimit: { windowLimit: 6, windowSize: 60, aggregateBy: ["ip", "domain"] }   // elke aanroep maakt een formulierinzending: krap houden
 };
 
 const newRef = () => "TB-A-" + randomBytes(5).toString("hex").toUpperCase();

@@ -552,3 +552,10 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
 .legal__toc a { text-decoration: none !important; }
 .legal h2[id] { scroll-margin-top: 100px; }
 .f__sub { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+/* Voorheen inline styles (nodig voor een strenge Content-Security-Policy) */
+.sprite { position: absolute; }
+.legs { display: grid; gap: 12px; }
+.done__hint { margin: 0; }
+.zhero__photo--schiphol { --img: url('/img/schiphol.jpg'); }
+.zhero__photo--zanderij { --img: url('/img/zanderij.jpg'); }

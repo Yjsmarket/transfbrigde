@@ -48,8 +48,8 @@ import {
       ? `<div class="f f--wide f--ac"><label for="${k}-addr">${k === "nl-to" ? "Ophaaladres" : "Afleveradres"}</label><div class="ac-wrap"><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${k}-addr-list" aria-describedby="${k}-addr-hint" placeholder="Begin met je straat of postcode"><ul class="ac" id="${k}-addr-list" role="listbox" aria-label="Adressuggesties" hidden></ul></div><span class="f__hint" id="${k}-addr-hint" aria-live="polite">${zoneHint(L.addr)}</span><span class="f__err"></span></div>`
       : `<div class="f"><label for="${k}-addr">${{ "nl-to": "Ophaaladres", "nl-from": "Afleveradres", "sr-from": "Adres in Suriname", "sr-to": "Ophaaladres in Suriname" }[k]}</label><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="street-address" placeholder="${LEG[k].country === "SR" ? "Straat, wijk, district" : "Straat, huisnummer, postcode"}"><span class="f__err"></span></div>`,
     flight: (k, L) => `<div class="f"><label for="${k}-flight">Vluchtnummer${LEG[k].airport ? "" : " (optioneel)"}</label><input id="${k}-flight" data-f="flight" value="${esc(L.flight || "")}" placeholder="Bijv. KL 713" autocapitalize="characters"><span class="f__err"></span></div>`,
-    date: (k, L) => `<div class="f"><label for="${k}-date">${LEG[k].airport ? "Aankomstdatum" : "Datum"}</label><input id="${k}-date" data-f="date" type="date" value="${L.date}" min="${isoDay(new Date())}"><span class="f__err"></span></div>`,
-    time: (k, L) => `<div class="f"><label for="${k}-time">${k === "nl-from" ? "Geplande landingstijd" : "Ophaaltijd"}</label><input id="${k}-time" data-f="time" type="time" value="${L.time}"><span class="f__err"></span></div>`
+    date: (k, L) => `<div class="f"><label for="${k}-date">${LEG[k].airport ? "Aankomstdatum" : "Datum"}</label><input id="${k}-date" data-f="date" type="date" value="${esc(L.date)}" min="${isoDay(new Date())}"><span class="f__err"></span></div>`,
+    time: (k, L) => `<div class="f"><label for="${k}-time">${k === "nl-from" ? "Geplande landingstijd" : "Ophaaltijd"}</label><input id="${k}-time" data-f="time" type="time" value="${esc(L.time)}"><span class="f__err"></span></div>`
   };
   /* Gebied en prijs onder het adresveld (Nederland) */
   function zoneHint(addr) {
@@ -329,7 +329,7 @@ import {
       ["", "Gegevens van je chauffeur", "Vóór je rit krijg je de naam en het nummer van je chauffeur, en het merk, de kleur en het kenteken van de auto."]
     ];
     $("#doneCard").innerHTML = `<div class="done"><h3>Bedankt. We hebben je aanvraag ontvangen.</h3>
-      <p class="card__hint" style="margin:0">Vragen over je aanvraag? Mail <a href="mailto:${MAIL_BOOKINGS}">${MAIL_BOOKINGS}</a>.</p>
+      <p class="card__hint done__hint">Vragen over je aanvraag? Mail <a href="mailto:${MAIL_BOOKINGS}">${MAIL_BOOKINGS}</a>.</p>
       <ol class="track">${steps.map(([s, t, d]) => `<li class="${s === "on" ? "is-on" : s === "now" ? "is-now" : ""}"><i aria-hidden="true"></i><span><strong>${t}</strong><span>${d}</span></span></li>`).join("")}</ol>
       <button type="button" class="btn btn--ghost" id="again">Nog een rit boeken</button></div>`;
     $("#doneCard").hidden = false; $("#navSteps").hidden = true; document.querySelector(".steps").hidden = true;
