@@ -247,6 +247,9 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
 .wait__steps h3 { font-size: 18.5px; color: #fff; }
 .wait__steps p { font-size: 15px; color: var(--on-dark-muted); }
 .wait__foot { font-size: 14.5px; color: var(--on-dark-muted); }
+.wait__foot a { color: var(--orange); }
+.wait__steps .wait__pin { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--orange); }
+.wait__pin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid currentColor; }
 
 /* Over ons */
 .about { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; border-radius: var(--r-xl); background: var(--cream); }
@@ -283,7 +286,7 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
 .faq details p { padding: 0 20px 20px; color: var(--muted); max-width: 680px; }
 
 /* Slot */
-.end { position: relative; overflow: hidden; isolation: isolate; display: grid; justify-items: center; gap: 20px; text-align: center; padding: clamp(56px, 8vw, 96px) 24px; border-radius: var(--r-xl); background: radial-gradient(60% 80% at 50% 120%, #8A4720 0%, transparent 65%), var(--brown-deep); color: var(--on-dark); }
+.end { position: relative; overflow: hidden; isolation: isolate; display: grid; justify-items: center; gap: 16px; text-align: center; padding: clamp(36px, 5vw, 60px) 24px; border-radius: var(--r-xl); background: radial-gradient(60% 80% at 50% 120%, #8A4720 0%, transparent 65%), var(--brown-deep); color: var(--on-dark); }
 .end h2 { color: #fff; max-width: 760px; }
 .end p { color: var(--on-dark-muted); max-width: 520px; }
 .end__row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -472,7 +475,7 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
 
 /* ---------- Zanderij-pagina ---------- */
 .zhero { margin-top: 12px; overflow: hidden; padding: 0; border-radius: var(--r-xl); background: var(--brown-deep); color: var(--on-dark); }
-.zhero__photo { position: relative; aspect-ratio: 16 / 7; background: linear-gradient(180deg, rgba(43,31,24,0) 55%, var(--brown-deep) 100%), radial-gradient(60% 80% at 70% 20%, #7A4A1E 0%, transparent 65%), var(--brown-2); background-size: cover; background-position: center; }
+.zhero__photo { position: relative; aspect-ratio: 16 / 5; background: linear-gradient(180deg, rgba(43,31,24,0) 55%, var(--brown-deep) 100%), radial-gradient(60% 80% at 70% 20%, #7A4A1E 0%, transparent 65%), var(--brown-2); background-size: cover; background-position: center; }
 .zhero__photo.has-img { background-image: linear-gradient(180deg, rgba(43,31,24,0) 55%, var(--brown-deep) 100%), var(--img); }
 .zhero__photo .todo { position: absolute; left: 16px; top: 16px; white-space: normal; }
 .zhero__body { display: grid; gap: 12px; justify-items: start; padding: clamp(22px, 4vw, 44px); padding-top: 8px; }
@@ -504,7 +507,7 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
   .zcols { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .zhero__photo { aspect-ratio: 4 / 3; }
+  .zhero__photo { aspect-ratio: 16 / 10; }
   .zfeat { grid-template-columns: 1fr; padding: 8px; gap: 8px; border-radius: 24px; }
 }
 

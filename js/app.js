@@ -64,7 +64,7 @@ import {
     $("#legs").innerHTML = legKinds().map((k, i) => {
       const def = LEG[k], L = legData(k);
       const note = k === "sr-from"
-        ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je kiest hier geen tijd. Je chauffeur volgt je vlucht. De tijd voor paspoortcontrole, bagage en douane is inbegrepen, zonder wachtkosten. <a class="note__link" href="#wachten">Zo werkt het wachten</a></span></div>`
+        ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je kiest hier geen ophaaltijd. Je chauffeur volgt je vlucht en wacht totdat je de normale aankomstformaliteiten hebt afgerond, zonder extra kosten. <a class="note__link" href="#wachten">Zo werkt het wachten</a></span></div>`
         : k === "nl-from"
         ? `<div class="note"><svg aria-hidden="true"><use href="#plane"/></svg><span>Je chauffeur wacht in <b>Vertrekhal 3C</b>. 75 minuten wachten na de werkelijke landing is inbegrepen.</span></div>`
         : "";
