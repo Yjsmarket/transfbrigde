@@ -6,7 +6,7 @@ import {
 
 (() => {
   /* ---------- Instellingen: komen uit js/config.js; prijslogica uit js/pricing.js (ook gebruikt door de server) ---------- */
-  const { WA_NUMBER, MAIL_BOOKINGS } = CONFIG;
+  const { WA_NUMBER, MAIL_BOOKINGS, GOOGLE_PLACES_KEY } = CONFIG;
   const waUrl = t => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t)}`;
   const waPretty = () => "+" + WA_NUMBER.replace(/^31(6)(\d{8})$/, "31 $1 $2");
 
@@ -46,7 +46,9 @@ import {
     place: (k, L) => `<div class="f"><label for="${k}-place">${k === "sr-from" ? "Bestemming" : "Ophalen in"}</label><select id="${k}-place" data-f="place">${opt("Paramaribo", "Paramaribo", L.place)}${opt("Anders", "Andere plaats in Suriname (offerte)", L.place)}</select><span class="f__err"></span></div>`,
     addr: (k, L) => LEG[k].country === "NL"
       ? `<div class="f f--wide f--ac"><label for="${k}-addr">${k === "nl-to" ? "Ophaaladres" : "Afleveradres"}</label><div class="ac-wrap"><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${k}-addr-list" aria-describedby="${k}-addr-hint" placeholder="Begin met je straat of postcode"><ul class="ac" id="${k}-addr-list" role="listbox" aria-label="Adressuggesties" hidden></ul></div><span class="f__hint" id="${k}-addr-hint" aria-live="polite">${zoneHint(L.addr)}</span><span class="f__err"></span></div>`
-      : `<div class="f"><label for="${k}-addr">${{ "nl-to": "Ophaaladres", "nl-from": "Afleveradres", "sr-from": "Adres in Suriname", "sr-to": "Ophaaladres in Suriname" }[k]}</label><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="street-address" placeholder="${LEG[k].country === "SR" ? "Straat, wijk, district" : "Straat, huisnummer, postcode"}"><span class="f__err"></span></div>`,
+      : GOOGLE_PLACES_KEY
+      ? `<div class="f f--wide f--ac"><label for="${k}-addr">${k === "sr-from" ? "Adres in Suriname" : "Ophaaladres in Suriname"}</label><div class="ac-wrap"><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${k}-addr-list" placeholder="Straat, wijk, district"><ul class="ac" id="${k}-addr-list" role="listbox" aria-label="Adressuggesties" hidden></ul></div><span class="f__err"></span></div>`
+      : `<div class="f"><label for="${k}-addr">${k === "sr-from" ? "Adres in Suriname" : "Ophaaladres in Suriname"}</label><input id="${k}-addr" data-f="addr" value="${esc(L.addr)}" autocomplete="street-address" placeholder="Straat, wijk, district"><span class="f__err"></span></div>`,
     flight: (k, L) => `<div class="f"><label for="${k}-flight">Vluchtnummer${LEG[k].airport ? "" : " (optioneel)"}</label><input id="${k}-flight" data-f="flight" value="${esc(L.flight || "")}" placeholder="Bijv. KL 713" autocapitalize="characters"><span class="f__err"></span></div>`,
     date: (k, L) => `<div class="f"><label for="${k}-date">${LEG[k].airport ? "Aankomstdatum" : "Datum"}</label><input id="${k}-date" data-f="date" type="date" value="${esc(L.date)}" min="${isoDay(new Date())}"><span class="f__err"></span></div>`,
     time: (k, L) => `<div class="f"><label for="${k}-time">${k === "nl-from" ? "Geplande landingstijd" : "Ophaaltijd"}</label><input id="${k}-time" data-f="time" type="time" value="${esc(L.time)}"><span class="f__err"></span></div>`
@@ -110,17 +112,36 @@ import {
   }
   function acPick(i) {
     const input = ac.input, t = ac.items[i]; if (!input || !t) return;
-    input.value = t; acClose();
+    input.value = t; acClose(); placesSession = "";
     input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  /* Suriname: Google Places Autocomplete (alleen adressen in Suriname). Alleen de getypte tekst gaat naar Google. */
+  const PLACES = "https://places.googleapis.com/v1/places:autocomplete";
+  let placesSession = "";
+  async function suggestNL(q, signal) {
+    const r = await fetch(`${PDOK}?q=${encodeURIComponent(q)}&fq=type:adres&rows=6`, { signal });
+    if (!r.ok) return [];
+    const docs = (await r.json())?.response?.docs;
+    return Array.isArray(docs) ? docs.map(d => d && d.weergavenaam) : [];
+  }
+  async function suggestSR(q, signal) {
+    if (!placesSession) placesSession = crypto.randomUUID?.() || String(Date.now());
+    const r = await fetch(PLACES, {
+      method: "POST", signal,
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": GOOGLE_PLACES_KEY },
+      body: JSON.stringify({ input: q, includedRegionCodes: ["sr"], languageCode: "nl", sessionToken: placesSession })
+    });
+    if (!r.ok) return [];
+    const list = (await r.json())?.suggestions;
+    return Array.isArray(list) ? list.map(x => x?.placePrediction?.text?.text).slice(0, 6) : [];
   }
   async function acFetch(input, q) {
     ac.ctrl?.abort(); ac.ctrl = new AbortController();
     try {
-      const r = await fetch(`${PDOK}?q=${encodeURIComponent(q)}&fq=type:adres&rows=6`, { signal: ac.ctrl.signal });
-      if (!r.ok) return;
-      const docs = (await r.json())?.response?.docs;
+      const sr = input.id.startsWith("sr-");
+      const items = await (sr ? suggestSR : suggestNL)(q, ac.ctrl.signal);
       if (ac.input !== input || document.activeElement !== input) return;
-      ac.items = Array.isArray(docs) ? docs.map(d => d && d.weergavenaam).filter(t => typeof t === "string" && t.length <= 200) : [];
+      ac.items = items.filter(t => typeof t === "string" && t.length <= 200);
       ac.idx = -1; acShow();
     } catch (_) { /* geen suggesties: klant typt zelf verder */ }
   }
@@ -130,7 +151,7 @@ import {
     clearTimeout(ac.timer);
     const q = el.value.trim();
     if (q.length < 3) { acClose(); return; }
-    ac.timer = setTimeout(() => acFetch(el, q), 220);
+    ac.timer = setTimeout(() => acFetch(el, q), el.id.startsWith("sr-") ? 350 : 220);   // Google: iets minder aanvragen
   });
   $("#legs").addEventListener("keydown", e => {
     if (e.target !== ac.input || !ac.items.length) return;

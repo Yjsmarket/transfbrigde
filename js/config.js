@@ -28,7 +28,12 @@ export const TB_CONFIG = {
 
   /* Contact. WhatsApp alleen voor vragen en offertes, niet meer om te boeken. */
   WA_NUMBER: "31686005731",          // +31 6 86005731
-  MAIL_BOOKINGS: "boekingen@transferbridge.nl"
+  MAIL_BOOKINGS: "boekingen@transferbridge.nl",
+
+  /* Google Places (adressuggesties in Suriname). Dit is een browsersleutel: hij staat bewust in de
+     openbare code. Hij is bij Google beperkt tot transferbridge.nl en alleen de Places API (New).
+     Leeg laten = geen suggesties in Suriname, de klant typt het adres zelf. */
+  GOOGLE_PLACES_KEY: "AIzaSyCjoZ2TWJ6UrBZ5hl-R2zF9QSwSrsnR6yQ"
 };
 
 Object.freeze(TB_CONFIG);
