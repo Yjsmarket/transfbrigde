@@ -4,6 +4,12 @@
 [build]
   publish = "."
 
+# De Google Places-sleutel in js/config.js is een browsersleutel: hij moet in de pagina staan en is bij Google
+# beperkt tot transferbridge.nl en alleen de Places API. Alleen deze ene waarde mag de geheimenscan overslaan;
+# alle andere sleutels (Mollie, Resend) blijven geheim in de environment variables en worden wel gecontroleerd.
+[build.environment]
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyCjoZ2TWJ6UrBZ5hl-R2zF9QSwSrsnR6yQ"
+
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
