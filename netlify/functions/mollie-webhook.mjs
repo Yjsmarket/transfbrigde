@@ -1,16 +1,17 @@
 /* POST /api/mollie-webhook: Mollie meldt dat de status van een betaling veranderd is.
    Mollie stuurt alleen het id mee. We geloven de melding niet blind: we vragen de status zelf op bij Mollie,
-   met onze eigen sleutel. Daarna bewaren we de uitkomst in Netlify Forms (formulier "betaling"),
-   zodat TransferBridge een mail krijgt. */
-import { json, originOf, mollieKey, isTestKey, isPaymentId, mollie, saveForm, readBody } from "../lib/server.mjs";
+   met onze eigen sleutel. Daarna mailen we de uitkomst via Resend naar TransferBridge,
+   en na een geslaagde betaling krijgt de klant een bevestiging. */
+import { json, originOf, mollieKey, isTestKey, isPaymentId, mollie, readBody, sendMail, mailEnabled,
+  loadBooking, overLimit, lastStatus, setLastStatus } from "../lib/server.mjs";
 import { eur } from "../../js/pricing.js";
-import { getStore } from "@netlify/blobs";
+import { internalPayment, customerPaid } from "../lib/mails.mjs";
 
-/* Geen rateLimit hier: het gratis Netlify-abonnement staat 2 regels per project toe (betaal + status).
-   Deze functie vraagt elke melding zelf na bij Mollie, dus een nep-melding doet niets.
-   Tegen herhaalde meldingen voor hetzelfde id onthouden we in Netlify Blobs de laatst opgeslagen status:
-   is die gelijk, dan slaan we niets opnieuw op. Werkt Blobs niet, dan slaan we gewoon op. */
+/* Geen rateLimit-regel hier: het gratis Netlify-abonnement staat er 2 per project toe (betaal + status).
+   Daarom een eigen limiet per IP-adres in Netlify Blobs, zodat niemand met verzonnen id's eindeloos
+   aanvragen bij Mollie kan veroorzaken. Mollie zelf stuurt er veel minder. */
 export const config = { path: "/api/mollie-webhook" };
+const IP_LIMIT = 60;   // per minuut
 
 const STATUS = {
   paid: "BETAALD",
@@ -19,24 +20,9 @@ const STATUS = {
   expired: "verlopen (niet betaald)"
 };
 
-/* Eigen limiet per IP-adres (Netlify heeft geen rateLimit-regel meer over): zo kan niemand met
-   verzonnen id's eindeloos aanvragen bij Mollie veroorzaken. Werkt Blobs niet, dan laten we alles door. */
-const IP_LIMIT = 60;   // per minuut; Mollie zelf stuurt er veel minder
-async function tooMany(ip) {
-  if (!ip) return false;
-  try {
-    const store = getStore({ name: "mollie-webhook-ip", consistency: "strong" });
-    const minute = Math.floor(Date.now() / 60000), key = ip.replace(/[^0-9a-fA-F.:]/g, "_");
-    const cur = (await store.get(key, { type: "json" })) || {};
-    const count = cur.m === minute ? cur.n + 1 : 1;
-    await store.setJSON(key, { m: minute, n: count });
-    return count > IP_LIMIT;
-  } catch (e) { console.error(`Blobs: ${e.message}`); return false; }
-}
-
 export default async (req, context) => {
   if (req.method !== "POST") return json(405, {});
-  if (await tooMany(context?.ip)) return json(429, {});   // Mollie probeert het later gewoon opnieuw
+  if (await overLimit("mollie-webhook-ip", context?.ip, IP_LIMIT, 60000)) return json(429, {});   // Mollie probeert het later opnieuw
   const origin = originOf(req), key = mollieKey(origin);
   if (!key) return json(200, {});
 
@@ -59,29 +45,31 @@ export default async (req, context) => {
   else if (p.status === "paid" && refunded > 0) status = `terugbetaald: ${eur(refunded)}`;
   if (!status) return json(200, {});                // open of pending: nog niets te melden
 
-  let store = null;
-  try {
-    store = getStore({ name: "mollie-webhook", consistency: "strong" });
-    if (await store.get(p.id) === status) return json(200, {});   // al gemeld: niets nieuws
-  } catch (e) { store = null; console.error(`Blobs: ${e.message}`); }
+  if (await lastStatus(p.id) === status) return json(200, {});   // al gemeld: niets nieuws
+  if (!mailEnabled()) { console.error("RESEND_API_KEY ontbreekt"); return json(500, {}); }
 
+  const ref = String(p.metadata?.ref || "onbekend").slice(0, 40);
+  const amount = eur(Number(p.amount?.value || 0));
+  const booking = await loadBooking(ref);
+
+  /* Mail aan TransferBridge: moet lukken, anders 500 zodat Mollie het later opnieuw probeert.
+     De idempotency-sleutel voorkomt een dubbele mail als het opnieuw geprobeerd wordt. */
   try {
-    await saveForm(origin, "betaling", {
-      aanvraagcode: String(p.metadata?.ref || "onbekend").slice(0, 40),
-      status,
-      bedrag: eur(Number(p.amount?.value || 0)),
-      methode: String(p.method || "-").slice(0, 40),
-      mollie_id: p.id,
-      modus: isTestKey(key) ? "TEST" : "LIVE",
-      tijd: new Date().toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })
+    await sendMail({
+      ...internalPayment({ ref, status, amount, method: String(p.method || "-").slice(0, 40), id: p.id, live: !isTestKey(key), booking }),
+      idempotencyKey: `betaling-${p.id}-${status}`
     });
   } catch (e) {
     console.error(e.message);
-    return json(500, {});                             // niet bewaard: laat Mollie het opnieuw proberen
+    return json(500, {});
   }
-  if (store) {
-    try { await store.set(p.id, status); }
-    catch (e) { console.error(`Blobs: ${e.message}`); }  // melding is al bewaard, dus toch 200
+
+  /* Bevestiging aan de klant, alleen bij een echte geslaagde betaling. */
+  if (status === "BETAALD" && booking?.email) {
+    try { await sendMail({ to: booking.email, ...customerPaid({ ref, amount, booking, now: Date.now() }), idempotencyKey: `klant-betaald-${p.id}` }); }
+    catch (e) { console.error(e.message); }         // TransferBridge is al gemeld; die kan de klant zelf mailen
   }
+
+  await setLastStatus(p.id, status);
   return json(200, {});
 };

@@ -1,7 +1,7 @@
 import {
   CONFIG, LEG, DIRS, OTHER, LIMITS, NL_ZONES, NL_RUSH, RUSH_HOURS, MAX_VEHICLES,
   nlZone, fmtPc, legKinds as kindsOf, legData as dataOf, canUpgrade as upgradeOk, plan as planOf, vehText,
-  priced as pricedOf, mode, total, eur, fmtDay, validateLegs as legErrors, validateContact as contactErrors, summary, travellerText
+  priced as pricedOf, mode, total, eur, fmtDay, validateLegs as legErrors, validateContact as contactErrors
 } from "./pricing.js";
 
 (() => {
@@ -247,11 +247,10 @@ import {
   });
 
   /* ---------- Versturen ----------
-     Vaste prijs en online betalen aan: de server (/api/betaal) rekent de prijs opnieuw uit, slaat de aanvraag op
-     en maakt een Mollie-betaling. De klant gaat daarna naar de betaalpagina van Mollie.
-     Spoed, offerte, of online betalen uit: de aanvraag gaat via Netlify Forms en wij mailen een betaallink. */
+     Alles gaat via de server (/api/betaal): die rekent de prijs opnieuw uit en mailt de aanvraag naar TransferBridge.
+     Vaste prijs en online betalen aan: de server maakt ook een Mollie-betaling en de klant gaat naar de betaalpagina.
+     Spoed, offerte, of online betalen uit: alleen een aanvraag, wij mailen een betaallink of offerte. */
   const val = id => $(id).value.trim();
-  const makeRef = () => "TB-A-" + (Date.now().toString(36) + Math.random().toString(36).slice(2, 4)).slice(-6).toUpperCase();
   const bookingData = () => ({
     type: state.type, dir: state.dir, trip: state.trip,
     pax: state.pax, bag: state.bag, trolley: state.trolley, upgrade: state.upgrade,
@@ -260,55 +259,44 @@ import {
   const sendErrText = $("#sendErr span").innerHTML;
   const showErr = html => { $("#sendErr span").innerHTML = html || sendErrText; $("#sendErr").hidden = false; };
   const isMollie = u => { try { const x = new URL(u); return x.protocol === "https:" && (x.hostname === "mollie.com" || x.hostname.endsWith(".mollie.com")); } catch (_) { return false; } };
+  const REF = /^TB-A-[A-Z0-9]{6,12}$/;
 
-  async function sendForm(P) {
-    const ref = makeRef(), c = contact();
-    const data = {
-      "form-name": "boeking", "bot-field": "",
-      aanvraagcode: ref, soort: mode(P), reis: summary(state, ref), totaal: $("#sumTotal").textContent,
-      naam: c.name, email: c.email, telefoon: c.tel, reiziger: travellerText(c), opmerkingen: c.note, akkoord: "ja"
-    };
-    const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() });
-    if (!r.ok) throw new Error(r.status);
-    finish(ref, mode(P));
-  }
-  /* Geeft true terug als het afgehandeld is (doorgestuurd, bevestigd of een fout getoond); false = val terug op het formulier */
-  async function sendPayment() {
+  /* Geeft "redirect" terug als de browser naar Mollie gaat, anders niets. */
+  async function send(P) {
+    const pay = state.payOnline && mode(P) === "betaal";
     let r, j = {};
     try {
-      r = await fetch("/api/betaal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ booking: bookingData(), contact: contact(), expected: total(priced()) }) });
+      r = await fetch("/api/betaal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ booking: bookingData(), contact: contact(), expected: total(P), pay }) });
       j = await r.json().catch(() => ({}));
-    } catch (_) { return false; }
-    if (r.ok && j.checkoutUrl && isMollie(j.checkoutUrl)) {
+    } catch (_) { showErr(); return; }                                   // server niet bereikbaar
+    if (r.ok && pay && j.checkoutUrl && isMollie(j.checkoutUrl)) {
       try { sessionStorage.setItem("tb_pay", JSON.stringify({ id: j.paymentId, ref: j.ref })); } catch (_) {}
       location.href = j.checkoutUrl;
       return "redirect";
     }
-    if (r.ok && j.ref) { finish(j.ref, "betaal"); return true; }       // aanvraag opgeslagen, betaallink volgt per mail
+    if (r.ok && REF.test(j.ref || "")) { finish(j.ref, ["betaal", "spoed", "offerte"].includes(j.mode) ? j.mode : mode(P)); return; }
     if (r.status === 409 || r.status === 422) {                          // prijs of soort is veranderd (bijv. nu spoed), of invoer klopt niet
       if (r.status === 409) state.payOnline = false;                     // de volgende klik gaat als aanvraag, zodat de klant niet vast blijft zitten
       render(); showStep(3);
       showErr(j.message ? String(j.message).replace(/</g, "&lt;") : "");
-      return true;
+      return;
     }
-    return false;                                                        // server niet bereikbaar: niets opgeslagen, gebruik het formulier
+    if (r.status === 429) { showErr("Je hebt het net een paar keer geprobeerd. Wacht een minuut en probeer het opnieuw."); return; }
+    showErr();
   }
 
   $("#send").addEventListener("click", async () => {
     $("#sendErr").hidden = true;
     if (!validateContact()) { document.querySelector(".f.is-err input")?.focus(); return; }
     const btn = $("#send"), label = btn.querySelector(".lbl"), was = label.textContent;
-    btn.disabled = true; label.textContent = "Versturen…";
+    btn.disabled = true;
     const P = priced();
-    let done = false;
-    try {
-      if (state.payOnline && mode(P) === "betaal") { label.textContent = "Naar betalen…"; done = await sendPayment(); }
-      if (done === "redirect") return;                                   // knop blijft uit terwijl de browser naar Mollie gaat
-      if (!done) await sendForm(P);
-    } catch (_) {
-      showErr();
-    } finally {
-      if (done !== "redirect") { btn.disabled = false; label.textContent = was; renderSum(); }
+    label.textContent = state.payOnline && mode(P) === "betaal" ? "Naar betalen…" : "Versturen…";
+    let done;
+    try { done = await send(P); }
+    catch (_) { showErr(); }
+    finally {
+      if (done !== "redirect") { btn.disabled = false; label.textContent = was; renderSum(); }   // bij Mollie blijft de knop uit
     }
   });
   $("#prev").addEventListener("click", () => showStep(Math.max(0, state.step - 1)));
@@ -322,7 +310,7 @@ import {
   function finish(ref, m) {
     state.done = m;
     const steps = [
-      ["on", "Je aanvraag is binnen", `Bewaar je aanvraagcode <b>${ref}</b>. Daarmee vinden we je aanvraag snel terug.`],
+      ["on", "Je aanvraag is binnen", `Bewaar je aanvraagcode <b>${ref}</b>. Je krijgt ook een bevestiging per e-mail.`],
       ["now", m === "spoed" ? "Wij zoeken een chauffeur" : m === "offerte" ? "Je krijgt een prijsopgave" : "Wij checken je rit",
         m === "spoed" ? "Is er een vrij? Dan krijg je een betaallink die 30 minuten geldig is." : m === "offerte" ? "Vrijblijvend, per e-mail. Je betaalt nu niets." : "Daarna mailen we je een betaallink."],
       ["", "Betalen en klaar", "Na je betaling staat je rit vast en krijg je je boekingsnummer."],

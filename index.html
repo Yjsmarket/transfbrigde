@@ -293,11 +293,6 @@
       </form>
 
       <!-- Netlify Forms: dit verborgen formulier vertelt Netlify welke velden de boekingsaanvraag heeft. app.js verstuurt de echte aanvraag. -->
-      <form name="boeking" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
-        <input type="hidden" name="form-name" value="boeking">
-        <input name="bot-field"><input name="aanvraagcode"><input name="soort"><textarea name="reis"></textarea><input name="totaal">
-        <input name="naam"><input name="email"><input name="telefoon"><input name="reiziger"><textarea name="opmerkingen"></textarea><input name="akkoord"><input name="betaling">
-      </form>
 
       <aside class="sum dark" id="sum" aria-labelledby="t-sum">
         <div><h3 id="t-sum">Jouw boeking</h3><p class="sum__ref">Alles in één boeking</p></div>
@@ -428,7 +423,7 @@
 
 <div class="mbar is-hidden" id="mbar" aria-live="polite"><div><small id="mLabel">Jouw boeking</small><strong id="mTotal">€0</strong></div><a href="#sum">Bekijk</a></div>
 
-<script type="module" src="js/app.js?v=14"></script>
+<script type="module" src="js/app.js?v=15"></script>
 <script src="js/nav.js?v=1" defer></script>
 </body>
 </html>

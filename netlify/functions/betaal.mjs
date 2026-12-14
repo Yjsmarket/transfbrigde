@@ -1,21 +1,24 @@
-/* POST /api/betaal: start een online betaling.
+/* POST /api/betaal: verstuurt een aanvraag of boeking van de website.
    1. Controleert de boeking en rekent de prijs zelf opnieuw uit (js/pricing.js), los van wat de browser zegt.
-   2. Maakt een Mollie-betaling aan.
-   3. Bewaart de aanvraag in Netlify Forms (formulier "boeking"), met het Mollie-id erbij.
-   4. Geeft de link naar de betaalpagina van Mollie terug.
+   2. pay: true en een vaste prijs: maakt een Mollie-betaling aan en geeft de link naar de betaalpagina terug.
+      Anders (spoed, offerte, of online betalen uit): alleen een aanvraag, TransferBridge mailt een betaallink of offerte.
+   3. Mailt de aanvraag via Resend naar TransferBridge. Bij een aanvraag zonder betaling krijgt de klant een ontvangstbevestiging.
+   Er is geen openbaar formulier meer: alleen deze functie kan een boeking melden.
    GET /api/betaal: vertelt de website of online betalen aan staat. */
 import { randomBytes } from "node:crypto";
 import {
   sanitizeBooking, sanitizeContact, validateLegs, validateContact,
   priced, mode, total, summary, eur, travellerText
 } from "../../js/pricing.js";
-import { json, originOf, isLocal, mollieKey, isTestKey, mollie, saveForm, readBody } from "../lib/server.mjs";
+import { json, originOf, isLocal, mollieKey, isTestKey, mollie, readBody, sendMail, mailEnabled, saveBooking, overLimit } from "../lib/server.mjs";
+import { internalNew, customerRequest } from "../lib/mails.mjs";
 
-const MAX_AMOUNT = 5000;   // veiligheidsgrens: hogere bedragen gaan altijd via een offerte
+const MAX_AMOUNT = 5000;          // veiligheidsgrens: hogere bedragen gaan altijd via een offerte
+const CUSTOMER_MAILS_PER_DAY = 40; // ontvangstbevestigingen zonder betaling (tegen misbruik om mails naar vreemden te sturen)
 
 export const config = {
   path: "/api/betaal",
-  rateLimit: { windowLimit: 6, windowSize: 60, aggregateBy: ["ip", "domain"] }   // elke aanroep maakt een formulierinzending: krap houden
+  rateLimit: { windowLimit: 6, windowSize: 60, aggregateBy: ["ip", "domain"] }   // elke aanroep stuurt een mail: krap houden
 };
 
 const newRef = () => "TB-A-" + randomBytes(5).toString("hex").toUpperCase();
@@ -24,14 +27,16 @@ export default async req => {
   const origin = originOf(req);
   const key = mollieKey(origin);
 
-  if (req.method === "GET") return json(200, { online: !!key });
+  if (req.method === "GET") return json(200, { online: !!key && mailEnabled() });
   if (req.method !== "POST") return json(405, { message: "Niet toegestaan." });
   if (!(req.headers.get("content-type") || "").startsWith("application/json")) return json(415, { message: "Verkeerd formaat." });
+  if (!mailEnabled()) { console.error("RESEND_API_KEY ontbreekt"); return json(503, { message: "Versturen kan nu niet." }); }
 
   /* 1. Invoer lezen en controleren */
   let input;
   try { input = JSON.parse(await readBody(req, 20000)); }
   catch (e) { return json(e.status || 400, { message: "Ongeldige aanvraag." }); }
+  if (!input || typeof input !== "object") return json(400, { message: "Ongeldige aanvraag." });
 
   let booking, contact;
   try { booking = sanitizeBooking(input.booking); contact = sanitizeContact(input.contact); }
@@ -41,30 +46,34 @@ export default async req => {
   const errs = [...validateLegs(booking, now), ...validateContact(contact)];
   if (errs.length) return json(422, { message: errs[0].msg });
 
-  /* 2. Prijs opnieuw uitrekenen. Alleen een vaste prijs zonder spoed mag direct betaald worden. */
+  /* 2. Prijs opnieuw uitrekenen */
   const P = priced(booking, now), m = mode(P), amount = total(P);
-  if (m !== "betaal") return json(409, { message: m === "spoed"
-    ? "Je rit is binnen 2 uur. Dat is een spoedaanvraag: we checken eerst of er een chauffeur vrij is. Verstuur je aanvraag opnieuw."
-    : "Voor deze reis maken we een prijs op maat. Verstuur je aanvraag opnieuw voor een offerte." });
-  if (!(amount > 0) || amount > MAX_AMOUNT) return json(409, { message: "Voor deze reis maken we een prijs op maat. Neem contact met ons op." });
-  if (typeof input.expected !== "number" || Math.abs(input.expected - amount) > 0.001) {
-    return json(409, { message: `De prijs is aangepast naar ${eur(amount)}. Controleer je boeking en probeer het opnieuw.` });
+  const pay = input.pay === true && !!key;
+  if (pay) {
+    if (m !== "betaal") return json(409, { message: m === "spoed"
+      ? "Je rit is binnen 2 uur. Dat is een spoedaanvraag: we checken eerst of er een chauffeur vrij is. Verstuur je aanvraag opnieuw."
+      : "Voor deze reis maken we een prijs op maat. Verstuur je aanvraag opnieuw voor een offerte." });
+    if (!(amount > 0) || amount > MAX_AMOUNT) return json(409, { message: "Voor deze reis maken we een prijs op maat. Verstuur je aanvraag opnieuw." });
+    if (typeof input.expected !== "number" || Math.abs(input.expected - amount) > 0.001) {
+      return json(409, { message: `De prijs is aangepast naar ${eur(amount)}. Controleer je boeking en probeer het opnieuw.` });
+    }
   }
 
   const ref = newRef();
-  const form = {
-    aanvraagcode: ref, soort: "betaal", reis: summary(booking, ref, now), totaal: eur(amount),
-    naam: contact.name, email: contact.email, telefoon: contact.tel, reiziger: travellerText(contact), opmerkingen: contact.note, akkoord: "ja"
-  };
+  const base = { ref, m, summaryText: summary(booking, ref, now), contact, traveller: travellerText(contact) };
 
-  /* Online betalen staat uit: alleen de aanvraag bewaren, TransferBridge mailt een betaallink. */
-  if (!key) {
-    try { await saveForm(origin, "boeking", { ...form, betaling: "online betalen staat uit: betaallink mailen" }); }
-    catch (e) { console.error(e.message); return json(502, { message: "Opslaan niet gelukt." }); }
-    return json(200, { ref, checkoutUrl: null });
+  /* 3a. Alleen een aanvraag: mail aan TransferBridge (verplicht) en ontvangstbevestiging aan de klant (als het kan) */
+  if (!pay) {
+    try { await sendMail({ ...internalNew({ ...base, betaling: "" }), idempotencyKey: `nieuw-${ref}` }); }
+    catch (e) { console.error(e.message); return json(502, { message: "Versturen niet gelukt." }); }
+    if (!(await overLimit("mail-limiet", "klant-aanvraag", CUSTOMER_MAILS_PER_DAY, 864e5))) {
+      try { await sendMail({ to: contact.email, ...customerRequest({ ref, m, booking, now, amount }), idempotencyKey: `klant-${ref}` }); }
+      catch (e) { console.error(e.message); }       // de aanvraag is binnen; alleen de bevestiging mislukte
+    }
+    return json(200, { ref, mode: m, checkoutUrl: null });
   }
 
-  /* 3. Mollie-betaling aanmaken */
+  /* 3b. Mollie-betaling aanmaken */
   let payment = null;
   try {
     payment = await mollie(key, "/payments", {
@@ -83,22 +92,22 @@ export default async req => {
     console.error(e.message);
   }
   const checkoutUrl = payment?._links?.checkout?.href || null;
-  const mode_ = isTestKey(key) ? "TEST" : "LIVE";
+  const modus = isTestKey(key) ? "TEST" : "LIVE";
 
-  /* 4. Aanvraag bewaren. Lukt de betaling niet, dan staat dat erbij en mailt TransferBridge een betaallink. */
+  /* Gegevens bewaren voor de bevestiging na betaling (webhook). */
+  if (checkoutUrl) await saveBooking(ref, { name: contact.name, email: contact.email, tel: contact.tel, booking, amount });
+
+  /* 4. Mail aan TransferBridge. Lukt de betaling niet, dan staat dat erbij en mailt TransferBridge een betaallink. */
   try {
-    await saveForm(origin, "boeking", {
-      ...form,
-      betaling: payment && checkoutUrl
-        ? `${mode_} · Mollie ${payment.id} · wacht op betaling`
-        : `${mode_} · Mollie-betaling aanmaken mislukt: betaallink mailen`
-    });
+    await sendMail({ ...internalNew({ ...base, betaling: checkoutUrl
+      ? `${modus} · Mollie ${payment.id} · wacht op betaling (${eur(amount)}). Je krijgt een aparte mail zodra er betaald is.`
+      : `${modus} · Mollie-betaling aanmaken mislukt: stuur zelf een betaallink (${eur(amount)})` }), idempotencyKey: `nieuw-${ref}` });
   } catch (e) {
     console.error(e.message);
     if (payment?.isCancelable) await mollie(key, `/payments/${payment.id}`, { method: "DELETE" }).catch(() => {});
-    return json(502, { message: "Opslaan niet gelukt." });
+    return json(502, { message: "Versturen niet gelukt." });
   }
 
-  if (!checkoutUrl) return json(200, { ref, checkoutUrl: null });
-  return json(200, { ref, paymentId: payment.id, checkoutUrl });
+  if (!checkoutUrl) return json(200, { ref, mode: m, checkoutUrl: null });
+  return json(200, { ref, mode: m, paymentId: payment.id, checkoutUrl });
 };

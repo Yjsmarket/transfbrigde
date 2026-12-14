@@ -1,5 +1,7 @@
 /* Gedeelde hulpjes voor de Netlify Functions. Geen sleutels in dit bestand: die komen uit de
-   environment variables van Netlify (MOLLIE_API_KEY). */
+   environment variables van Netlify (MOLLIE_API_KEY, RESEND_API_KEY). */
+
+import { getStore } from "@netlify/blobs";
 
 const MOLLIE_API = "https://api.mollie.com/v2";
 const LIVE_HOSTS = ["transferbridge.nl", "www.transferbridge.nl"];
@@ -39,17 +41,65 @@ export async function mollie(key, path, { method = "GET", body, idempotencyKey }
   return data;
 }
 
-/* Bewaart een inzending in Netlify Forms (zelfde plek als de aanvragen van de website). */
-export async function saveForm(origin, formName, fields) {
-  const body = new URLSearchParams({ "form-name": formName, "bot-field": "", ...fields });
-  const r = await fetch(origin + "/", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-    redirect: "manual",
-    signal: AbortSignal.timeout(10000)
-  });
-  if (r.status < 200 || r.status > 299) throw new Error(`Netlify Forms gaf ${r.status}`);   // ook een doorverwijzing telt als niet opgeslagen
+/* ---------- E-mail via Resend ----------
+   De sleutel (RESEND_API_KEY) staat alleen in Netlify. Mails zijn platte tekst: wat een klant typt
+   kan zo nooit als HTML of link in een mail terechtkomen. */
+const RESEND_API = "https://api.resend.com/emails";
+export const MAIL_FROM = "TransferBridge <boekingen@transferbridge.nl>";
+export const mailEnabled = () => /^re_[A-Za-z0-9_]{10,}$/.test(process.env.RESEND_API_KEY || "");
+
+/* Streng: één gewoon adres, geen komma's, spaties of hoekhaken (dus nooit meerdere ontvangers). */
+export const isEmail = e => typeof e === "string" && e.length <= 200 && /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(e);
+
+/* Stuurt één mail. Gooit bij een fout; de foutmelding bevat nooit de sleutel.
+   idempotencyKey: dezelfde sleutel binnen 24 uur = Resend verstuurt de mail niet nog een keer. */
+export async function sendMail({ to, subject, text, replyTo, idempotencyKey }) {
+  if (!mailEnabled()) throw new Error("RESEND_API_KEY ontbreekt");
+  if (!isEmail(to)) throw new Error("ongeldig ontvangstadres");
+  const headers = { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" };
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey.slice(0, 256);
+  const body = { from: MAIL_FROM, to: [to], subject: subject.replace(/[\r\n]+/g, " ").slice(0, 200), text };
+  if (replyTo && isEmail(replyTo)) body.reply_to = replyTo;
+  const r = await fetch(RESEND_API, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+  if (!r.ok) {
+    const data = await r.json().catch(() => ({}));
+    throw new Error(`Resend gaf ${r.status}${data.message ? `: ${String(data.message).slice(0, 200)}` : ""}`);
+  }
+}
+
+/* ---------- Netlify Blobs ----------
+   Kleine opslag bij Netlify. Werkt hij niet, dan gaat de website gewoon door (fail-open),
+   zodat een storing nooit een echte boeking of betaalmelding tegenhoudt. */
+const store = name => getStore({ name, consistency: "strong" });
+
+/* Boekingsgegevens per aanvraagcode, zodat de webhook na betaling de klant kan mailen. */
+export async function saveBooking(ref, data) {
+  try { await store("boekingen").setJSON(ref, { ...data, created: new Date().toISOString() }); }
+  catch (e) { console.error(`Blobs: ${e.message}`); }
+}
+export async function loadBooking(ref) {
+  try { return typeof ref === "string" && /^TB-A-[A-Z0-9]{6,12}$/.test(ref) ? await store("boekingen").get(ref, { type: "json" }) : null; }
+  catch (e) { console.error(`Blobs: ${e.message}`); return null; }
+}
+
+/* Teller per sleutel per tijdvak. Geeft true als de limiet is overschreden. */
+export async function overLimit(name, key, limit, periodMs) {
+  if (!key) return false;
+  try {
+    const s = store(name), k = String(key).replace(/[^0-9A-Za-z.:_-]/g, "_").slice(0, 100), slot = Math.floor(Date.now() / periodMs);
+    const cur = (await s.get(k, { type: "json" })) || {};
+    const n = cur.t === slot ? cur.n + 1 : 1;
+    await s.setJSON(k, { t: slot, n });
+    return n > limit;
+  } catch (e) { console.error(`Blobs: ${e.message}`); return false; }
+}
+
+/* Laatst gemelde status per betaling (tegen herhaalde webhookmeldingen). */
+export async function lastStatus(id) {
+  try { return await store("mollie-webhook").get(id); } catch (e) { console.error(`Blobs: ${e.message}`); return undefined; }
+}
+export async function setLastStatus(id, status) {
+  try { await store("mollie-webhook").set(id, status); } catch (e) { console.error(`Blobs: ${e.message}`); }
 }
 
 /* Leest de body met een maximale grootte, zodat niemand de functie met enorme verzoeken kan vullen. */
