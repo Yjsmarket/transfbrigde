@@ -9,8 +9,8 @@ Boekingen met een vaste prijs worden online betaald via Mollie (zodra `MOLLIE_AP
 1. De website stuurt de boeking naar `/api/betaal` (`netlify/functions/betaal.mjs`), met `pay: true` als de klant online wil betalen.
 2. De server controleert alles en rekent de prijs zelf opnieuw uit met `js/pricing.js`. Bij betalen: spoed, offerte of een andere prijs dan de browser toonde wordt geweigerd.
 3. Aanvraag zonder betaling: mail aan boekingen@ (met alle gegevens) en een korte ontvangstbevestiging aan de klant (zonder adres of opmerking, maximaal 40 per dag, tegen misbruik).
-4. Betalen: de server maakt een Mollie-betaling, bewaart de gegevens in Netlify Blobs (store `boekingen`), mailt boekingen@ en stuurt de klant naar Mollie.
-5. Mollie meldt de uitkomst aan `/api/mollie-webhook`. De server vraagt de status zelf na bij Mollie en mailt boekingen@ (BETAALD, mislukt, verlopen, terugbetaald). Bij BETAALD krijgt de klant een bevestiging met de ritgegevens. Dezelfde status wordt maar één keer gemeld.
+4. Betalen: de server maakt een Mollie-betaling, bewaart de gegevens in Netlify Blobs (store `boekingen`) en stuurt de klant naar Mollie. Er gaat nog geen mail uit (wens van TransferBridge). Lukt het bewaren of de Mollie-betaling niet, dan mailt de server boekingen@ meteen, zodat er niets zoekraakt.
+5. Mollie meldt de uitkomst aan `/api/mollie-webhook`. De server vraagt de status zelf na bij Mollie. Alleen bij BETAALD (en later bij een terugbetaling of terugboeking) mailt hij boekingen@, met alle boekingsgegevens, en krijgt de klant een bevestiging met de ritgegevens. Mislukt, geannuleerd of verlopen: geen mail. Dezelfde status wordt maar één keer gemeld.
 6. De klant komt terug op `bedankt.html`, die de status opvraagt via `/api/status`.
 
 Mailteksten staan in `netlify/lib/mails.mjs` (platte tekst). Zonder `RESEND_API_KEY` kan de site niets versturen en staat online betalen uit. Een `live_`-sleutel van Mollie werkt alleen op transferbridge.nl, zodat testversies nooit echt geld afschrijven.

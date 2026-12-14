@@ -1,7 +1,7 @@
 /* POST /api/mollie-webhook: Mollie meldt dat de status van een betaling veranderd is.
    Mollie stuurt alleen het id mee. We geloven de melding niet blind: we vragen de status zelf op bij Mollie,
-   met onze eigen sleutel. Daarna mailen we de uitkomst via Resend naar TransferBridge,
-   en na een geslaagde betaling krijgt de klant een bevestiging. */
+   met onze eigen sleutel. Alleen bij een betaalde betaling (of later een terugbetaling of terugboeking)
+   mailen we TransferBridge, met alle boekingsgegevens, en krijgt de klant een bevestiging. */
 import { json, originOf, mollieKey, isTestKey, isPaymentId, mollie, readBody, sendMail, mailEnabled,
   loadBooking, overLimit, lastStatus, setLastStatus } from "../lib/server.mjs";
 import { eur } from "../../js/pricing.js";
@@ -46,6 +46,7 @@ export default async (req, context) => {
   if (!status) return json(200, {});                // open of pending: nog niets te melden
 
   if (await lastStatus(p.id) === status) return json(200, {});   // al gemeld: niets nieuws
+  if (p.status !== "paid") { await setLastStatus(p.id, status); return json(200, {}); }   // mislukt, geannuleerd of verlopen: geen mail
   if (!mailEnabled()) { console.error("RESEND_API_KEY ontbreekt"); return json(500, {}); }
 
   const ref = String(p.metadata?.ref || "onbekend").slice(0, 40);

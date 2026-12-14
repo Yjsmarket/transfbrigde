@@ -2,7 +2,8 @@
    1. Controleert de boeking en rekent de prijs zelf opnieuw uit (js/pricing.js), los van wat de browser zegt.
    2. pay: true en een vaste prijs: maakt een Mollie-betaling aan en geeft de link naar de betaalpagina terug.
       Anders (spoed, offerte, of online betalen uit): alleen een aanvraag, TransferBridge mailt een betaallink of offerte.
-   3. Mailt de aanvraag via Resend naar TransferBridge. Bij een aanvraag zonder betaling krijgt de klant een ontvangstbevestiging.
+   3. Aanvraag zonder betaling: mail aan TransferBridge en een ontvangstbevestiging aan de klant.
+      Online betalen: de gegevens worden bewaard; TransferBridge en de klant krijgen pas een mail als er betaald is.
    Er is geen openbaar formulier meer: alleen deze functie kan een boeking melden.
    GET /api/betaal: vertelt de website of online betalen aan staat. */
 import { randomBytes } from "node:crypto";
@@ -94,10 +95,14 @@ export default async req => {
   const checkoutUrl = payment?._links?.checkout?.href || null;
   const modus = isTestKey(key) ? "TEST" : "LIVE";
 
-  /* Gegevens bewaren voor de bevestiging na betaling (webhook). */
-  if (checkoutUrl) await saveBooking(ref, { name: contact.name, email: contact.email, tel: contact.tel, booking, amount });
+  /* 4. Gegevens bewaren. TransferBridge krijgt pas een mail als er betaald is (webhook), met al deze gegevens. */
+  const saved = checkoutUrl && await saveBooking(ref, {
+    name: contact.name, email: contact.email, tel: contact.tel, booking, amount,
+    summaryText: base.summaryText, traveller: base.traveller, note: contact.note
+  });
+  if (saved) return json(200, { ref, mode: m, paymentId: payment.id, checkoutUrl });
 
-  /* 4. Mail aan TransferBridge. Lukt de betaling niet, dan staat dat erbij en mailt TransferBridge een betaallink. */
+  /* Niet bewaard, of Mollie-betaling mislukt: meteen mailen, zodat er nooit een boeking zoekraakt. */
   try {
     await sendMail({ ...internalNew({ ...base, betaling: checkoutUrl
       ? `${modus} · Mollie ${payment.id} · wacht op betaling (${eur(amount)}). Je krijgt een aparte mail zodra er betaald is.`

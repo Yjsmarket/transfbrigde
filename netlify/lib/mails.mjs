@@ -75,22 +75,32 @@ export function customerRequest({ ref, m, booking, now, amount }) {
   };
 }
 
-/* Aan TransferBridge: status van een betaling. */
+/* Aan TransferBridge: status van een betaling, met alle boekingsgegevens. */
 export function internalPayment({ ref, status, amount, method, id, live, booking }) {
+  const paid = status === "BETAALD";
   return {
     to: CONFIG.MAIL_BOOKINGS,
-    subject: `${status.startsWith("BETAALD") ? "BETAALD" : `Betaling ${status}`} · ${ref} · ${amount}${live ? "" : " (TEST)"}`,
+    subject: `${paid ? "BETAALD" : `Betaling ${status}`} · ${ref} · ${amount}${live ? "" : " (TEST)"}`,
     replyTo: booking?.email,
     text: [
-      `Aanvraagcode: ${ref}`,
       `Status: ${status}`,
       `Bedrag: ${amount}`,
       `Methode: ${method}`,
       `Mollie-id: ${id}`,
       `Modus: ${live ? "LIVE" : "TEST"}`, "",
-      booking ? `Klant: ${booking.name} · ${booking.email} · ${booking.tel}` : "Klantgegevens: zie de mail van de nieuwe boeking.",
+      ...(booking ? [
+        booking.summaryText || `Aanvraagcode: ${ref}`, "",
+        "Klant",
+        `- Naam: ${booking.name}`,
+        `- E-mail: ${booking.email}`,
+        `- Telefoon: ${booking.tel}`,
+        ...(booking.traveller ? [`- Reiziger: ${booking.traveller}`] : []),
+        `- Opmerkingen: ${booking.note || "-"}`,
+        "- Akkoord voorwaarden: ja"
+      ] : [`Aanvraagcode: ${ref}`, "Boekingsgegevens niet gevonden: zie de mail \"Nieuwe boeking\" met deze aanvraagcode, of Mollie."]),
       "",
-      "Controleer betalingen altijd ook in het Mollie-dashboard."
+      paid ? "De klant heeft automatisch een bevestiging gekregen. Controleer betalingen ook in het Mollie-dashboard."
+           : "Controleer dit in het Mollie-dashboard."
     ].join("\n")
   };
 }

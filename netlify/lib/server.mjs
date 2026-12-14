@@ -74,8 +74,8 @@ const store = name => getStore({ name, consistency: "strong" });
 
 /* Boekingsgegevens per aanvraagcode, zodat de webhook na betaling de klant kan mailen. */
 export async function saveBooking(ref, data) {
-  try { await store("boekingen").setJSON(ref, { ...data, created: new Date().toISOString() }); }
-  catch (e) { console.error(`Blobs: ${e.message}`); }
+  try { await store("boekingen").setJSON(ref, { ...data, created: new Date().toISOString() }); return true; }
+  catch (e) { console.error(`Blobs: ${e.message}`); return false; }
 }
 export async function loadBooking(ref) {
   try { return typeof ref === "string" && /^TB-A-[A-Z0-9]{6,12}$/.test(ref) ? await store("boekingen").get(ref, { type: "json" }) : null; }
