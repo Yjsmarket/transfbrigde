@@ -5,17 +5,17 @@ export const TB_CONFIG = {
   /* Nederland: Schiphol, beide richtingen. Prijs per voertuig per enkele rit, geen retourkorting.
      Welke postcode bij welk gebied hoort staat in js/postcodes.js (gemaakt met tools/postcodes.py). */
   NL_ZONES: {
-    A: { auto: 50, bus: 60, areas: ["Amsterdam Zuid", "Amsterdam West", "Amsterdam Nieuw-West", "Amstelveen", "Badhoevedorp", "Hoofddorp"] },
-    B: { auto: 55, bus: 65, areas: ["Amsterdam Oost", "Amsterdam Zuidoost", "Diemen", "Duivendrecht"] },
-    C: { auto: 60, bus: 70, areas: ["Amsterdam Noord", "Amsterdam Centrum", "IJburg"] },
+    A: { auto: 50, bus: 60, areas: ["Amsterdam Zuid", "Amsterdam West", "Amsterdam Nieuw-West", "Amstelveen", "Badhoevedorp", "Hoofddorp", "Westpoort"] },
+    B: { auto: 55, bus: 65, areas: ["Amsterdam Oost", "Amsterdam Zuidoost", "Diemen", "Duivendrecht", "Zeeburgereiland", "Driemond"] },
+    C: { auto: 60, bus: 70, areas: ["Amsterdam Noord", "Amsterdam Centrum", "IJburg", "Weesp"] },
     D: { auto: 70, bus: 80, areas: ["Zaandam"] }
   },
   NL_RUSH: 0.10,                     // spoedtoeslag op alleen het Nederlandse ritdeel
   RUSH_HOURS: 2,                     // binnen of exact zoveel uur vóór pickup = spoedaanvraag (alleen NL)
 
   /* Suriname: Zanderij ↔ Paramaribo. Prijs per voertuig op basis van het aantal passagiers in dat voertuig. */
-  SR_PRICES: { 1: 65, 2: 65, 3: 85, 4: 105, 5: 135, 6: 155, 7: 175 },
-  SR_BAG_VEHICLE: 65,                // extra voertuig uitsluitend wegens bagage
+  SR_PRICES: { 1: 60, 2: 60, 3: 80, 4: 100, 5: 130, 6: 150, 7: 170 },
+  SR_BAG_VEHICLE: 60,                // extra voertuig uitsluitend wegens bagage
 
   /* Voertuigcapaciteit */
   CAPACITY: {

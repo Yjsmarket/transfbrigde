@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/style.css?v=15">
   <link rel="canonical" href="https://transferbridge.nl/tarieven.html">
 </head>
 <body>
@@ -34,9 +34,9 @@
     <div class="tablewrap"><table class="ptable">
       <thead><tr><th scope="col">Gebied</th><th scope="col">Plaatsen</th><th scope="col">Auto</th><th scope="col">Bus</th></tr></thead>
       <tbody>
-        <tr><th scope="row">A</th><td>Amsterdam Zuid, West, Nieuw-West, Amstelveen, Badhoevedorp, Hoofddorp</td><td>€50</td><td>€60</td></tr>
-        <tr><th scope="row">B</th><td>Amsterdam Oost, Zuidoost, Diemen, Duivendrecht</td><td>€55</td><td>€65</td></tr>
-        <tr><th scope="row">C</th><td>Amsterdam Noord, Centrum, IJburg</td><td>€60</td><td>€70</td></tr>
+        <tr><th scope="row">A</th><td>Amsterdam Zuid, West, Nieuw-West, Amstelveen, Badhoevedorp, Hoofddorp, Westpoort</td><td>€50</td><td>€60</td></tr>
+        <tr><th scope="row">B</th><td>Amsterdam Oost, Zuidoost, Diemen, Duivendrecht, Zeeburgereiland, Driemond</td><td>€55</td><td>€65</td></tr>
+        <tr><th scope="row">C</th><td>Amsterdam Noord, Centrum, IJburg, Weesp</td><td>€60</td><td>€70</td></tr>
         <tr><th scope="row">D</th><td>Zaandam</td><td>€70</td><td>€80</td></tr>
       </tbody>
     </table></div>
@@ -46,25 +46,37 @@
     <div class="tablewrap"><table class="ptable">
       <thead><tr><th scope="col">Passagiers</th><th scope="col">Prijs enkele rit</th></tr></thead>
       <tbody>
-        <tr><th scope="row">1 of 2</th><td>€65</td></tr>
-        <tr><th scope="row">3</th><td>€85</td></tr>
-        <tr><th scope="row">4</th><td>€105</td></tr>
-        <tr><th scope="row">5</th><td>€135</td></tr>
-        <tr><th scope="row">6</th><td>€155</td></tr>
-        <tr><th scope="row">7</th><td>€175</td></tr>
+        <tr><th scope="row">1 of 2</th><td>€60</td></tr>
+        <tr><th scope="row">3</th><td>€80</td></tr>
+        <tr><th scope="row">4</th><td>€100</td></tr>
+        <tr><th scope="row">5</th><td>€130</td></tr>
+        <tr><th scope="row">6</th><td>€150</td></tr>
+        <tr><th scope="row">7</th><td>€170</td></tr>
       </tbody>
     </table></div>
-    <p>Een extra voertuig alleen voor bagage kost €65 per rit.</p>
-    <h2>Toeslagen en wachttijd</h2>
-    <ul>
-      <li>Rit in Nederland binnen 2 uur (spoed): 10% toeslag op de Nederlandse rit</li>
-      <li>Wachten op Schiphol: 75 minuten na de werkelijke landing inbegrepen, daarna €1 per minuut</li>
-      <li>Wachten op Zanderij: de tijd voor paspoortcontrole, bagage en douane is inbegrepen, zonder wachtkosten</li>
-      <li>Wachten thuis of bij je hotel: 15 minuten inbegrepen</li>
-      <li>Langer wachten thuis of bij je hotel, als de planning het toelaat: €0,30 per minuut in Nederland, €0,50 per minuut in Suriname</li>
-    </ul>
-    <h2>Groepen en andere bestemmingen</h2>
-    <p>Meer dan 28 personen, of een adres buiten onze gebieden? Dan maken we een prijs op maat. Dat zie je vanzelf bij het boeken.</p>
+    <p>Een extra voertuig alleen voor bagage kost €60 per rit.</p>
+    <section class="pcard" aria-labelledby="t-wacht">
+      <h2 id="t-wacht">Wachttijden</h2>
+      <p>Bij TransferBridge is wachttijd standaard inbegrepen. Zo weet je vooraf waar je aan toe bent.</p>
+      <div class="tablewrap"><table class="ptable">
+        <thead><tr><th scope="col">Ophaallocatie</th><th scope="col">Inbegrepen</th><th scope="col">Daarna</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Schiphol</th><td>75 minuten na landing</td><td>€1,00/min.</td></tr>
+          <tr><th scope="row">Zanderij</th><td>Normale aankomstformaliteiten</td><td class="wrapok">Geen wachtkosten tijdens deze formaliteiten</td></tr>
+          <tr><th scope="row">Huis of hotel Nederland</th><td>15 minuten</td><td>€0,30/min.</td></tr>
+          <tr><th scope="row">Huis of hotel Suriname</th><td>15 minuten</td><td>€0,50/min.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="pcard__note">Aanvullende wachttijd is mogelijk indien de planning dit toelaat.</p>
+      <hr>
+      <h3>Spoedboekingen</h3>
+      <p>Wil je binnen twee uur worden opgehaald? Dan controleren we eerst de beschikbaarheid. Voor spoedboekingen in Nederland geldt een toeslag van 10%. Spoedboekingen in Suriname worden individueel beoordeeld.</p>
+    </section>
+    <section class="pcard" aria-labelledby="t-groep">
+      <h2 id="t-groep">Groepen en andere bestemmingen</h2>
+      <p>Reis je met een grote groep of ligt je bestemming buiten onze standaardgebieden? Ook dan helpen we je graag verder. Vraag eenvoudig een offerte op maat aan via ons boekingssysteem.</p>
+    </section>
+    <p><em>Alle tarieven gelden per enkele rit. Bekijk onze <a href="voorwaarden.html">algemene voorwaarden</a> voor meer informatie over wijzigingen, annuleringen en aanvullende dienstverlening.</em></p>
     <div class="legal__cta">
       <a class="btn btn--orange" href="index.html#boeken">Boek je rit <span class="btn__dot"><svg aria-hidden="true"><use href="#arrow"/></svg></span></a>
     </div>
@@ -72,8 +84,8 @@
 
   <footer class="wrap foot2">
     <div class="foot2__brand"><span class="foot2__name">Transfer<b>Bridge</b></span><span class="foot2__tag">Connecting Journeys</span></div>
-    <nav class="foot2__cols" aria-label="Voettekst"><div><h2>Onze diensten</h2><a href="schiphol.html">Schiphol Airport Transfer</a><a href="zanderij.html">Zanderij Airport Transfer</a><a href="index.html#boeken">Retourvervoer</a><a href="contact.html#groepen">Groepsvervoer</a></div><div><h2>Klantenservice</h2><a href="index.html#vragen">Veelgestelde vragen</a><a href="contact.html">Contact</a><a href="index.html#annuleren">Wijzigen en annuleren</a><a href="contact.html#klachten">Klachten</a></div><div><h2>TransferBridge</h2><a href="over-ons.html">Over ons</a><a href="contact.html#samenwerken">Samenwerken</a><a href="mailto:info@transferbridge.nl">info@transferbridge.nl</a><a href="tel:+31852129571">085 212 9571</a></div><div><h2>Juridisch</h2><a href="voorwaarden.html">Algemene voorwaarden</a><a href="privacy.html">Privacyverklaring</a><a href="privacy.html#cookies">Cookiebeleid</a></div></nav>
-    <div class="foot2__legal"><p>TransferBridge is een handelsnaam van Taxi Vi.</p><p>KvK 75199068 · btw NL002294421B32 · <span class="todo">[adres]</span></p><p>© 2026 TransferBridge</p></div>
+    <nav class="foot2__cols" aria-label="Voettekst"><div><h2>Onze diensten</h2><a href="schiphol.html">Schiphol Airport Transfer</a><a href="zanderij.html">Zanderij Airport Transfer</a><a href="index.html#boeken">Retourvervoer</a><a href="contact.html#groepen">Groepsvervoer</a></div><div><h2>Klantenservice</h2><a href="index.html#vragen">Veelgestelde vragen</a><a href="contact.html">Contact</a><a href="voorwaarden.html#artikel-10">Wijzigen en annuleren</a><a href="contact.html#klachten">Klachten</a></div><div><h2>TransferBridge</h2><a href="over-ons.html">Over ons</a><a href="contact.html#samenwerken">Samenwerken</a><a href="mailto:info@transferbridge.nl">info@transferbridge.nl</a><a href="tel:+31852129571">085 212 9571</a></div><div><h2>Juridisch</h2><a href="voorwaarden.html">Algemene voorwaarden</a><a href="privacy.html">Privacyverklaring</a><a href="privacy.html#cookies">Cookiebeleid</a></div></nav>
+    <div class="foot2__legal"><p>TransferBridge is een handelsnaam van Taxi Vi.</p><p>KvK 75199068 · btw NL002294421B32</p><p>© 2026 TransferBridge</p></div>
   </footer>
 </div>
 <script src="js/nav.js?v=1" defer></script>
