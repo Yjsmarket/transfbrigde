@@ -49,7 +49,8 @@ export function internalNew({ ref, m, summaryText, contact, traveller, betaling 
       `- Telefoon: ${contact.tel}`,
       ...(traveller ? [`- Reiziger: ${traveller}`] : []),
       `- Opmerkingen: ${contact.note || "-"}`,
-      "- Akkoord voorwaarden: ja", "",
+      "- Akkoord algemene voorwaarden: ja",
+      `- Aanbiedingen en nieuws: ${contact.news ? "ja" : "nee"}`, "",
       `Betaling: ${betaling || "nog niet: stuur een betaallink of offerte"}`
     ].join("\n")
   };
@@ -96,7 +97,8 @@ export function internalPayment({ ref, status, amount, method, id, live, booking
         `- Telefoon: ${booking.tel}`,
         ...(booking.traveller ? [`- Reiziger: ${booking.traveller}`] : []),
         `- Opmerkingen: ${booking.note || "-"}`,
-        "- Akkoord voorwaarden: ja"
+        "- Akkoord algemene voorwaarden: ja",
+        `- Aanbiedingen en nieuws: ${booking.news ? "ja" : "nee"}`
       ] : [`Aanvraagcode: ${ref}`, "Boekingsgegevens niet gevonden: zie de mail \"Nieuwe boeking\" met deze aanvraagcode, of Mollie."]),
       "",
       paid ? "De klant heeft automatisch een bevestiging gekregen. Controleer betalingen ook in het Mollie-dashboard."

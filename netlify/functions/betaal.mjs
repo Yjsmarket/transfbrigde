@@ -98,7 +98,7 @@ export default async req => {
   /* 4. Gegevens bewaren. TransferBridge krijgt pas een mail als er betaald is (webhook), met al deze gegevens. */
   const saved = checkoutUrl && await saveBooking(ref, {
     name: contact.name, email: contact.email, tel: contact.tel, booking, amount,
-    summaryText: base.summaryText, traveller: base.traveller, note: contact.note
+    summaryText: base.summaryText, traveller: base.traveller, note: contact.note, news: contact.news === true
   });
   if (saved) return json(200, { ref, mode: m, paymentId: payment.id, checkoutUrl });
 

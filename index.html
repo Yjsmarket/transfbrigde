@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=15">
+  <link rel="stylesheet" href="css/style.css?v=16">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -277,8 +277,13 @@
             <div class="f"><label for="c-ttel">Telefoon reiziger (optioneel)</label><input id="c-ttel" type="tel" autocomplete="off" inputmode="tel" placeholder="+597 ..."><span class="f__err"></span></div>
             <div class="f f--full"><label for="c-note">Opmerkingen (optioneel)</label><textarea id="c-note" placeholder="Bijvoorbeeld een kinderzitje, een rolstoel, of zakelijke factuurgegevens"></textarea></div>
           </div>
-          <label class="check"><input type="checkbox" id="c-terms"><span>Ik ga akkoord met de <a href="voorwaarden.html" target="_blank" rel="noopener">voorwaarden</a> en de <a href="privacy.html" target="_blank" rel="noopener">privacyverklaring</a>.</span></label>
-          <span class="f__err" id="termsErr"></span>
+          <div class="consent">
+            <label class="check"><input type="checkbox" id="c-terms" required aria-describedby="termsErr"><span>Ik ga akkoord met de <a href="voorwaarden.html" target="_blank" rel="noopener">algemene voorwaarden</a>.<abbr class="req" title="verplicht">*</abbr></span></label>
+            <span class="f__err" id="termsErr"></span>
+            <p class="consent__info">Meer informatie over de verwerking van je persoonsgegevens vind je in onze <a href="privacy.html" target="_blank" rel="noopener">privacyverklaring</a>.</p>
+            <hr>
+            <label class="check"><input type="checkbox" id="c-news"><span>Ik ontvang graag aanbiedingen en nieuws van TransferBridge. (Optioneel)</span></label>
+          </div>
           <div class="note" id="modeNote"><svg aria-hidden="true"><use href="#info"/></svg><span></span></div>
         </div>
 
@@ -400,7 +405,7 @@
 
 <div class="mbar is-hidden" id="mbar" aria-live="polite"><div><small id="mLabel">Jouw boeking</small><strong id="mTotal">€0</strong></div><a href="#sum">Bekijk</a></div>
 
-<script type="module" src="js/app.js?v=16"></script>
+<script type="module" src="js/app.js?v=17"></script>
 <script src="js/nav.js?v=1" defer></script>
 </body>
 </html>

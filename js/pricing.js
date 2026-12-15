@@ -178,7 +178,7 @@ export function validateContact(c) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim())) err("email", "Vul een geldig e-mailadres in.");
   if (c.tel.replace(/\D/g, "").length < 9) err("tel", "Vul je telefoonnummer in, met landcode.");
   if (c.ttel && c.ttel.replace(/\D/g, "").length < 7) err("ttel", "Vul het telefoonnummer van de reiziger in, met landcode.");
-  if (c.terms !== true) err("terms", "Ga akkoord met de voorwaarden om verder te gaan.");
+  if (c.terms !== true) err("terms", "Ga akkoord met de algemene voorwaarden om verder te gaan.");
   return errs;
 }
 
@@ -232,7 +232,8 @@ export function sanitizeContact(raw) {
     note: str(raw.note, MAX_LEN.note).trim(),
     tname: line(raw.tname, MAX_LEN.name).trim(),
     ttel: line(raw.ttel, MAX_LEN.tel).trim(),
-    terms: raw.terms === true
+    terms: raw.terms === true,
+    news: raw.news === true
   };
 }
 

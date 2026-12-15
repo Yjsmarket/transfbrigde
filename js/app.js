@@ -252,7 +252,7 @@ import {
     $("#prev").style.visibility = n === 0 ? "hidden" : "";
     renderSum();
   }
-  const contact = () => ({ name: val("#c-name"), email: val("#c-mail"), tel: val("#c-tel"), tname: val("#c-tname"), ttel: val("#c-ttel"), note: val("#c-note"), terms: $("#c-terms").checked });
+  const contact = () => ({ name: val("#c-name"), email: val("#c-mail"), tel: val("#c-tel"), tname: val("#c-tname"), ttel: val("#c-ttel"), note: val("#c-note"), terms: $("#c-terms").checked, news: $("#c-news").checked });
   function validateContact() {
     const errs = contactErrors(contact()), ids = { name: "#c-name", email: "#c-mail", tel: "#c-tel", ttel: "#c-ttel" };
     for (const [f, id] of Object.entries(ids)) {

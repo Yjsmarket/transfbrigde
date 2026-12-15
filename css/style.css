@@ -564,3 +564,10 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
 .pcard hr { border: 0; border-top: 1px solid rgba(0,0,0,.1); margin: 6px 0; }
 .pcard__note { font-size: 14px; }
 .ptable td.wrapok { white-space: normal; }
+
+/* Akkoordverklaring bij het boeken */
+.consent { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid rgba(0,0,0,.1); border-radius: var(--r-lg); background: #fff; }
+.consent hr { border: 0; border-top: 1px solid rgba(0,0,0,.1); margin: 4px 0; }
+.consent__info { font-size: 13.5px; color: var(--muted); }
+.consent__info a { color: var(--orange-deep); text-decoration: underline; text-underline-offset: 2px; }
+.check .req { text-decoration: none; color: var(--orange-deep); margin-left: 2px; }
