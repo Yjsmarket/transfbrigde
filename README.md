@@ -21,13 +21,23 @@ Mailteksten staan in `netlify/lib/mails.mjs` (platte tekst). Zonder `RESEND_API_
 | --- | --- |
 | `MOLLIE_API_KEY`. Production: `live_...`. Deploy previews en branch deploys: `test_...` | Project configuration → Environment variables |
 | `RESEND_API_KEY` (Resend, alleen "Sending access", domein transferbridge.nl geverifieerd) | Project configuration → Environment variables |
+| `SUPABASE_SECRET_KEY` (Supabase, geheime sleutel `sb_secret_...`, "Contains secret values" aan, alleen Functions) | Project configuration → Environment variables |
+| `ADMIN_EMAILS`: e-mailadres(sen) dat in het beheerportaal mag, gescheiden door komma's | Project configuration → Environment variables |
 | Formulierdetectie mag uit: de site gebruikt geen Netlify Forms meer | Forms |
 
 Netlify Blobs hoeft niet aangezet te worden. Limieten: `/api/betaal` 6 per minuut per IP (Netlify), webhook 60 per minuut per IP (eigen teller in Blobs).
 
+### Beheerportaal (`/beheer`)
+
+- Elke boeking komt ook in Supabase (tabel `boekingen`, project in Frankfurt). De webhook werkt de betaalstatus bij. Werkt Supabase niet, dan gaan boekingen en mails gewoon door.
+- Inloggen: e-mail + wachtwoord en altijd een code uit een app (TOTP). Aanmelden staat uit in Supabase; alleen adressen in `ADMIN_EMAILS` komen erin.
+- De browser praat alleen met `/api/beheer` (`netlify/functions/beheer.mjs`); die gebruikt de geheime sleutel. De sessie zit in HttpOnly-cookies.
+- In het portaal kun je alleen de werkstatus en een interne notitie aanpassen; alles komt in het logboek (`boeking_log`).
+- Telefoon kwijt: in Supabase → Authentication → Users → de gebruiker → de gekoppelde code-app verwijderen. Bij de volgende keer inloggen komt er een nieuwe QR-code.
+- Boekingen van een testversie (niet transferbridge.nl) krijgen het label TEST.
+
 ### Bekende beperkingen
 
-- Geen database of dashboard: alles staat in de mailbox boekingen@ en in Mollie.
 - Aanvraagcode `TB-A-...` is willekeurig, nog geen doorlopend boekingsnummer.
 - Nog geen factuur in de bevestigingsmail (voorwaarden 5.6): TransferBridge stuurt die voorlopig zelf.
 - Boekingsgegevens in Blobs (store `boekingen`) worden nog niet automatisch opgeruimd.
@@ -39,7 +49,8 @@ Netlify Blobs hoeft niet aangezet te worden. Limieten: `/api/betaal` 6 per minuu
 | `index.html` | De pagina, met meta-tags, JSON-LD en favicon |
 | `css/style.css` | Alle opmaak |
 | `js/pricing.js` | Ritten, voertuigen, prijs en controle. Gedeeld door website en server |
-| `netlify/functions/` | Server: `betaal.mjs`, `mollie-webhook.mjs`, `status.mjs` (hulpjes in `netlify/lib/server.mjs`, mailteksten in `netlify/lib/mails.mjs`) |
+| `netlify/functions/` | Server: `betaal.mjs`, `mollie-webhook.mjs`, `status.mjs`, `beheer.mjs` (hulpjes in `netlify/lib/server.mjs`, database in `netlify/lib/db.mjs`, mailteksten in `netlify/lib/mails.mjs`) |
+| `beheer.html`, `js/beheer.js`, `css/beheer.css` | Beheerportaal |
 | `bedankt.html`, `js/bedankt.js` | Pagina na het betalen |
 | `netlify.toml` | Functions, beveiligingsheaders, broncode niet publiek |
 | `js/config.js` | Prijzen en regels: `NL_ZONES` (gebieden A–D), `SR_PRICES`, `SR_BAG_VEHICLE`, `CAPACITY`, `MAX_VEHICLES`, `NL_RUSH`, `RUSH_HOURS`, `WA_NUMBER` |

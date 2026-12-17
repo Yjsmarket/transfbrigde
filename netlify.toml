@@ -1,5 +1,5 @@
 # Netlify-instellingen voor TransferBridge.
-# Geen sleutels in dit bestand: MOLLIE_API_KEY staat in Netlify onder Environment variables.
+# Geen geheime sleutels in dit bestand: MOLLIE_API_KEY, RESEND_API_KEY en SUPABASE_SECRET_KEY staan in Netlify onder Environment variables.
 
 [build]
   publish = "."
@@ -8,7 +8,9 @@
 # beperkt tot transferbridge.nl en alleen de Places API. Alleen deze ene waarde mag de geheimenscan overslaan;
 # alle andere sleutels (Mollie, Resend) blijven geheim in de environment variables en worden wel gecontroleerd.
 [build.environment]
-  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyCjoZ2TWJ6UrBZ5hl-R2zF9QSwSrsnR6yQ"
+# Hetzelfde geldt voor de openbare Supabase-sleutel (sb_publishable_) in netlify/lib/db.mjs: daarmee kun je alleen
+# proberen in te loggen. De geheime Supabase-sleutel staat alleen in Netlify (SUPABASE_SECRET_KEY) en wordt wel gecontroleerd.
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyCjoZ2TWJ6UrBZ5hl-R2zF9QSwSrsnR6yQ,sb_publishable_Ufo2sCX0poiTFvffOLUFwQ_TaYhN9pS"
 
 [functions]
   directory = "netlify/functions"
@@ -43,6 +45,13 @@
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
     Strict-Transport-Security = "max-age=31536000"
     Content-Security-Policy = "default-src 'self'; script-src 'self'; connect-src 'self' https://api.pdok.nl https://places.googleapis.com; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+# Beheerportaal: nooit in zoekmachines, nooit uit een cache.
+[[headers]]
+  for = "/beheer*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
 
 [[headers]]
   for = "/bedankt.html"

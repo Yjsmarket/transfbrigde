@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Beheer | TransferBridge</title>
+  <!-- Beheerportaal: nooit indexeren. Toegang wordt op de server geregeld (/api/beheer), niet door deze pagina. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#2B1F18">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/beheer.css?v=1">
+</head>
+<body class="adm">
+  <header class="adm__bar">
+    <div class="adm__brand"><img src="img/logo-tb.png" width="135" height="132" alt=""><span>Transfer<b>Bridge</b></span><em>Beheer</em></div>
+    <div class="adm__who" id="who" hidden><span id="whoMail"></span><button type="button" class="adm__btn adm__btn--ghost" id="logout">Uitloggen</button></div>
+  </header>
+
+  <main class="adm__main">
+    <p class="adm__msg" id="loading">Even laden…</p>
+
+    <!-- 1. Inloggen -->
+    <section class="adm__card" id="scrLogin" hidden>
+      <h1>Inloggen</h1>
+      <form id="fLogin" novalidate>
+        <label class="adm__field"><span>E-mailadres</span><input type="email" id="lEmail" autocomplete="username" required maxlength="200"></label>
+        <label class="adm__field"><span>Wachtwoord</span><input type="password" id="lPass" autocomplete="current-password" required maxlength="200"></label>
+        <p class="adm__err" id="lErr" role="alert"></p>
+        <button class="adm__btn" type="submit">Inloggen</button>
+      </form>
+    </section>
+
+    <!-- 2a. Code-app koppelen (alleen de eerste keer) -->
+    <section class="adm__card" id="scrSetup" hidden>
+      <h1>Code-app koppelen</h1>
+      <ol class="adm__steps">
+        <li>Installeer een code-app op je telefoon, zoals <b>Google Authenticator</b> of <b>Microsoft Authenticator</b>.</li>
+        <li>Tik in de app op <b>+</b> en scan deze QR-code.</li>
+        <li>Vul hieronder de 6 cijfers in die de app laat zien.</li>
+      </ol>
+      <div class="adm__qr"><img id="qr" alt="QR-code om de code-app te koppelen" width="200" height="200"></div>
+      <p class="adm__small">Lukt scannen niet? Kies in de app voor "code invoeren" en typ deze sleutel over:<br><code id="secret"></code></p>
+      <form id="fSetup" novalidate>
+        <label class="adm__field"><span>Code uit de app</span><input id="sCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required></label>
+        <p class="adm__err" id="sErr" role="alert"></p>
+        <button class="adm__btn" type="submit">Koppelen</button>
+      </form>
+    </section>
+
+    <!-- 2b. Code uit de app (elke keer) -->
+    <section class="adm__card" id="scrCode" hidden>
+      <h1>Code uit de app</h1>
+      <p>Open je code-app en vul de 6 cijfers voor TransferBridge in.</p>
+      <form id="fCode" novalidate>
+        <label class="adm__field"><span>Code</span><input id="cCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required></label>
+        <p class="adm__err" id="cErr" role="alert"></p>
+        <button class="adm__btn" type="submit">Bevestigen</button>
+      </form>
+    </section>
+
+    <!-- 3. Boekingen -->
+    <section id="scrApp" hidden>
+      <div class="adm__head">
+        <h1>Boekingen</h1>
+        <form class="adm__tools" id="fFilter" role="search">
+          <input type="search" id="fZoek" placeholder="Zoek op naam, e-mail, telefoon of code" maxlength="60" aria-label="Zoeken">
+          <select id="fWeergave" aria-label="Welke boekingen">
+            <option value="komend">Komende ritten</option>
+            <option value="alle">Alle boekingen (nieuwste eerst)</option>
+          </select>
+          <select id="fStatus" aria-label="Status">
+            <option value="">Elke status</option>
+            <option value="nieuw">Nieuw</option>
+            <option value="bevestigd">Bevestigd</option>
+            <option value="ingepland">Ingepland</option>
+            <option value="afgerond">Afgerond</option>
+            <option value="geannuleerd">Geannuleerd</option>
+          </select>
+        </form>
+      </div>
+      <p class="adm__err" id="listErr" role="alert"></p>
+      <div class="adm__list" id="list" aria-live="polite"></div>
+      <p class="adm__msg" id="empty" hidden>Geen boekingen gevonden.</p>
+      <p class="adm__more"><button type="button" class="adm__btn adm__btn--ghost" id="more" hidden>Meer laden</button></p>
+    </section>
+  </main>
+
+  <dialog class="adm__dlg" id="dlg" aria-labelledby="dName">
+    <div class="adm__dlghead">
+      <div><h2 id="dName"></h2><p class="adm__small"><code id="dRef"></code> <span id="dTest" class="adm__tag adm__tag--test" hidden>TEST</span></p></div>
+      <button type="button" class="adm__x" id="dClose" aria-label="Sluiten">×</button>
+    </div>
+    <div class="adm__dlgbody">
+      <p class="adm__contact"><a id="dTel" class="adm__btn adm__btn--ghost">Bellen</a><a id="dMail" class="adm__btn adm__btn--ghost">Mailen</a></p>
+      <dl class="adm__facts">
+        <dt>Telefoon</dt><dd id="dTelTxt"></dd>
+        <dt>E-mail</dt><dd id="dMailTxt"></dd>
+        <dt>Reiziger</dt><dd id="dTraveller"></dd>
+        <dt>Bedrag</dt><dd id="dAmount"></dd>
+        <dt>Betaling</dt><dd id="dPay"></dd>
+        <dt>Geboekt op</dt><dd id="dCreated"></dd>
+        <dt>Nieuwsbrief</dt><dd id="dNews"></dd>
+      </dl>
+
+      <form class="adm__edit" id="fEdit">
+        <label class="adm__field"><span>Status</span>
+          <select id="eStatus">
+            <option value="nieuw">Nieuw</option>
+            <option value="bevestigd">Bevestigd</option>
+            <option value="ingepland">Ingepland</option>
+            <option value="afgerond">Afgerond</option>
+            <option value="geannuleerd">Geannuleerd</option>
+          </select>
+        </label>
+        <label class="adm__field"><span>Interne notitie (ziet de klant niet)</span><textarea id="eNote" rows="3" maxlength="2000"></textarea></label>
+        <p class="adm__err" id="eErr" role="alert"></p>
+        <p class="adm__ok" id="eOk" role="status"></p>
+        <button class="adm__btn" type="submit">Opslaan</button>
+      </form>
+
+      <h3>Rit</h3>
+      <pre class="adm__pre" id="dSummary"></pre>
+      <div id="dNoteWrap" hidden><h3>Opmerking van de klant</h3><p class="adm__pre" id="dNote"></p></div>
+
+      <h3>Logboek</h3>
+      <ul class="adm__log" id="dLog"></ul>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/beheer.js?v=1"></script>
+</body>
+</html>

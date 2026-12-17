@@ -11,8 +11,9 @@ import {
   sanitizeBooking, sanitizeContact, validateLegs, validateContact,
   priced, mode, total, summary, eur, travellerText
 } from "../../js/pricing.js";
-import { json, originOf, isLocal, mollieKey, isTestKey, mollie, readBody, sendMail, mailEnabled, saveBooking, overLimit } from "../lib/server.mjs";
+import { json, originOf, isLocal, isLiveHost, mollieKey, isTestKey, mollie, readBody, sendMail, mailEnabled, saveBooking, overLimit } from "../lib/server.mjs";
 import { internalNew, customerRequest } from "../lib/mails.mjs";
+import { dbInsertBooking, bookingRow } from "../lib/db.mjs";
 
 const MAX_AMOUNT = 5000;          // veiligheidsgrens: hogere bedragen gaan altijd via een offerte
 const CUSTOMER_MAILS_PER_DAY = 40; // ontvangstbevestigingen zonder betaling (tegen misbruik om mails naar vreemden te sturen)
@@ -62,11 +63,14 @@ export default async req => {
 
   const ref = newRef();
   const base = { ref, m, summaryText: summary(booking, ref, now), contact, traveller: travellerText(contact) };
+  /* Voor het beheerportaal (Supabase). Mislukt dat, dan gaat de boeking gewoon door: de mails blijven leidend. */
+  const toPortal = paymentId => dbInsertBooking(bookingRow({ ...base, booking, amount, paymentId, test: !isLiveHost(origin) }));
 
   /* 3a. Alleen een aanvraag: mail aan TransferBridge (verplicht) en ontvangstbevestiging aan de klant (als het kan) */
   if (!pay) {
     try { await sendMail({ ...internalNew({ ...base, betaling: "" }), idempotencyKey: `nieuw-${ref}` }); }
     catch (e) { console.error(e.message); return json(502, { message: "Versturen niet gelukt." }); }
+    await toPortal(null);
     if (!(await overLimit("mail-limiet", "klant-aanvraag", CUSTOMER_MAILS_PER_DAY, 864e5))) {
       try { await sendMail({ to: contact.email, ...customerRequest({ ref, m, booking, now, amount }), idempotencyKey: `klant-${ref}` }); }
       catch (e) { console.error(e.message); }       // de aanvraag is binnen; alleen de bevestiging mislukte
@@ -100,7 +104,7 @@ export default async req => {
     name: contact.name, email: contact.email, tel: contact.tel, booking, amount,
     summaryText: base.summaryText, traveller: base.traveller, note: contact.note, news: contact.news === true
   });
-  if (saved) return json(200, { ref, mode: m, paymentId: payment.id, checkoutUrl });
+  if (saved) { await toPortal(payment.id); return json(200, { ref, mode: m, paymentId: payment.id, checkoutUrl }); }
 
   /* Niet bewaard, of Mollie-betaling mislukt: meteen mailen, zodat er nooit een boeking zoekraakt. */
   try {
@@ -113,6 +117,7 @@ export default async req => {
     return json(502, { message: "Versturen niet gelukt." });
   }
 
+  await toPortal(checkoutUrl ? payment.id : null);
   if (!checkoutUrl) return json(200, { ref, mode: m, checkoutUrl: null });
   return json(200, { ref, mode: m, paymentId: payment.id, checkoutUrl });
 };

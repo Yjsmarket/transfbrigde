@@ -6,6 +6,7 @@ import { json, originOf, mollieKey, isTestKey, isPaymentId, mollie, readBody, se
   loadBooking, overLimit, lastStatus, setLastStatus } from "../lib/server.mjs";
 import { eur } from "../../js/pricing.js";
 import { internalPayment, customerPaid } from "../lib/mails.mjs";
+import { dbPaymentStatus, dbHasBooking, dbInsertBooking, bookingRow } from "../lib/db.mjs";
 
 /* Geen rateLimit-regel hier: het gratis Netlify-abonnement staat er 2 per project toe (betaal + status).
    Daarom een eigen limiet per IP-adres in Netlify Blobs, zodat niemand met verzonnen id's eindeloos
@@ -45,11 +46,14 @@ export default async (req, context) => {
   else if (p.status === "paid" && refunded > 0) status = `terugbetaald: ${eur(refunded)}`;
   if (!status) return json(200, {});                // open of pending: nog niets te melden
 
+  /* Beheerportaal (Supabase) bijwerken. Fail-open: een storing daar houdt de mails nooit tegen. */
+  const ref = String(p.metadata?.ref || "onbekend").slice(0, 40);
+  await portalStatus(ref, p, p.status === "paid" && (refunded > 0 || chargedBack > 0) ? "terugbetaald" : DB_STATUS[p.status], key);
+
   if (await lastStatus(p.id) === status) return json(200, {});   // al gemeld: niets nieuws
   if (p.status !== "paid") { await setLastStatus(p.id, status); return json(200, {}); }   // mislukt, geannuleerd of verlopen: geen mail
   if (!mailEnabled()) { console.error("RESEND_API_KEY ontbreekt"); return json(500, {}); }
 
-  const ref = String(p.metadata?.ref || "onbekend").slice(0, 40);
   const amount = eur(Number(p.amount?.value || 0));
   const booking = await loadBooking(ref);
 
@@ -74,3 +78,21 @@ export default async (req, context) => {
   await setLastStatus(p.id, status);
   return json(200, {});
 };
+
+const DB_STATUS = { paid: "betaald", failed: "mislukt", canceled: "geannuleerd", expired: "verlopen" };
+
+/* Zet de betaalstatus in het portaal. Staat de boeking er (nog) niet in, bijvoorbeeld omdat Supabase
+   bij het boeken even niet werkte, dan zetten we hem er na een betaling alsnog in, uit de opgeslagen gegevens. */
+async function portalStatus(ref, p, status, key) {
+  if (!status || !/^TB-A-[A-Z0-9]{6,12}$/.test(ref)) return;
+  const n = await dbPaymentStatus(ref, p.id, status);
+  if (n !== 0 || status !== "betaald" || await dbHasBooking(ref)) return;
+  const b = await loadBooking(ref);
+  if (!b?.booking) return;
+  const row = bookingRow({
+    ref, booking: b.booking, amount: Number(b.amount) || Number(p.amount?.value || 0), m: "betaal",
+    summaryText: b.summaryText || "", traveller: b.traveller || "", paymentId: p.id, test: isTestKey(key),
+    contact: { name: b.name || "", email: b.email || "", tel: b.tel || "", note: b.note || "", news: b.news === true }
+  });
+  await dbInsertBooking({ ...row, betaalstatus: "betaald" });
+}

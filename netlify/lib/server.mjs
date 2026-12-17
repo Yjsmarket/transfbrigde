@@ -13,6 +13,7 @@ export const json = (status, body) => new Response(JSON.stringify(body), {
 });
 
 export const originOf = req => new URL(req.url).origin;
+export const isLiveHost = origin => LIVE_HOSTS.includes(new URL(origin).hostname);
 export const isLocal = origin => ["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname);
 export const isPaymentId = id => typeof id === "string" && PAYMENT_ID.test(id);
 
