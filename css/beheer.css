@@ -2,7 +2,7 @@
 .adm { background: var(--paper); min-height: 100vh; }
 .adm__bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; padding: 10px clamp(14px, 3vw, 28px); background: var(--brown-deep); color: var(--on-dark); }
 .adm__brand { display: inline-flex; align-items: center; gap: 9px; margin-right: auto; font-family: var(--f-display); font-stretch: 112%; font-weight: 750; font-size: 18px; letter-spacing: -0.02em; }
-.adm__brand img { width: auto; height: 38px; }
+.adm__brand img { width: auto; height: 30px; }
 .adm__brand b { color: var(--orange); font-weight: 750; }
 .adm__brand em { margin-left: 6px; padding: 2px 10px; border-radius: var(--pill); background: rgba(233,108,34,0.18); color: var(--board-text); font: 700 12px/1.6 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal; }
 .adm__who { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--on-dark-muted); }
