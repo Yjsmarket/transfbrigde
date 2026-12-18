@@ -2,7 +2,7 @@
    De status komt altijd van Mollie zelf; deze pagina toont alleen wat de server zegt. */
 (() => {
   const $ = s => document.querySelector(s);
-  const REF = /^TB-A-[A-Z0-9]{6,12}$/;
+  const REF = /^TB-(A-[A-Z0-9]{6,12}|\d{4,9})$/;
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem("tb_pay") || "{}") || {}; } catch (_) {}
   const urlRef = new URLSearchParams(location.search).get("ref") || "";

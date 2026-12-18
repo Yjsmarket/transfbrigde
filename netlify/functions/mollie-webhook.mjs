@@ -3,7 +3,7 @@
    met onze eigen sleutel. Alleen bij een betaalde betaling (of later een terugbetaling of terugboeking)
    mailen we TransferBridge, met alle boekingsgegevens, en krijgt de klant een bevestiging. */
 import { json, originOf, mollieKey, isTestKey, isPaymentId, mollie, readBody, sendMail, mailEnabled,
-  loadBooking, overLimit, lastStatus, setLastStatus } from "../lib/server.mjs";
+  loadBooking, overLimit, lastStatus, setLastStatus, isRef } from "../lib/server.mjs";
 import { eur } from "../../js/pricing.js";
 import { internalPayment, customerPaid } from "../lib/mails.mjs";
 import { dbPaymentStatus, dbHasBooking, dbInsertBooking, bookingRow } from "../lib/db.mjs";
@@ -84,7 +84,7 @@ const DB_STATUS = { paid: "betaald", failed: "mislukt", canceled: "geannuleerd",
 /* Zet de betaalstatus in het portaal. Staat de boeking er (nog) niet in, bijvoorbeeld omdat Supabase
    bij het boeken even niet werkte, dan zetten we hem er na een betaling alsnog in, uit de opgeslagen gegevens. */
 async function portalStatus(ref, p, status, key) {
-  if (!status || !/^TB-A-[A-Z0-9]{6,12}$/.test(ref)) return;
+  if (!status || !isRef(ref)) return;
   const n = await dbPaymentStatus(ref, p.id, status);
   if (n !== 0 || status !== "betaald" || await dbHasBooking(ref)) return;
   const b = await loadBooking(ref);

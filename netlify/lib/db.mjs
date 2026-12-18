@@ -16,14 +16,14 @@ export function secretKey() {
 export const dbEnabled = () => !!secretKey();
 
 /* Eén aanroep naar de database (PostgREST) met de geheime sleutel. Gooit bij een fout; de melding bevat nooit de sleutel. */
-export async function rest(path, { method = "GET", body, prefer } = {}) {
+export async function rest(path, { method = "GET", body, prefer, timeout = 8000 } = {}) {
   const key = secretKey();
   if (!key) throw new Error("SUPABASE_SECRET_KEY ontbreekt");
   const headers = { apikey: key, Accept: "application/json" };
   if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;   // alleen de oude sleutel is een JWT
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (prefer) headers.Prefer = prefer;
-  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(8000) });
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(timeout) });
   const text = await r.text();
   if (!r.ok) {
     let msg = ""; try { msg = JSON.parse(text).message || ""; } catch (_) {}
@@ -63,6 +63,15 @@ export function bookingRow({ ref, contact, booking, amount, m, summaryText, trav
     opmerking: contact.note || null,
     nieuwsbrief: contact.news === true
   };
+}
+
+/* Volgend doorlopend boekingsnummer (teller in Supabase, begint bij 1001), of null als dat niet lukt. */
+export async function nextBookingNumber() {
+  if (!dbEnabled()) return null;
+  try {
+    const n = await rest("rpc/volgend_boekingsnummer", { method: "POST", body: {}, timeout: 4000 });
+    return Number.isSafeInteger(n) && n > 0 && n < 1e9 ? n : null;
+  } catch (e) { console.error(e.message); return null; }
 }
 
 /* Nieuwe boeking opslaan. Geeft true/false; gooit nooit. */

@@ -280,7 +280,7 @@ import {
   const sendErrText = $("#sendErr span").innerHTML;
   const showErr = html => { $("#sendErr span").innerHTML = html || sendErrText; $("#sendErr").hidden = false; };
   const isMollie = u => { try { const x = new URL(u); return x.protocol === "https:" && (x.hostname === "mollie.com" || x.hostname.endsWith(".mollie.com")); } catch (_) { return false; } };
-  const REF = /^TB-A-[A-Z0-9]{6,12}$/;
+  const REF = /^TB-(A-[A-Z0-9]{6,12}|\d{4,9})$/;   // TB-1001 (doorlopend) of TB-A-... (reserve)
 
   /* Geeft "redirect" terug als de browser naar Mollie gaat, anders niets. */
   async function send(P) {

@@ -13,6 +13,8 @@ export const json = (status, body) => new Response(JSON.stringify(body), {
 });
 
 export const originOf = req => new URL(req.url).origin;
+/* Boekingsnummer: TB-1001, TB-1002, ... (doorlopend, uit Supabase) of TB-A-... (reserve als Supabase niet werkt). */
+export const isRef = ref => typeof ref === "string" && /^TB-(A-[A-Z0-9]{6,12}|\d{4,9})$/.test(ref);
 export const isLiveHost = origin => LIVE_HOSTS.includes(new URL(origin).hostname);
 export const isLocal = origin => ["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname);
 export const isPaymentId = id => typeof id === "string" && PAYMENT_ID.test(id);
@@ -79,7 +81,7 @@ export async function saveBooking(ref, data) {
   catch (e) { console.error(`Blobs: ${e.message}`); return false; }
 }
 export async function loadBooking(ref) {
-  try { return typeof ref === "string" && /^TB-A-[A-Z0-9]{6,12}$/.test(ref) ? await store("boekingen").get(ref, { type: "json" }) : null; }
+  try { return typeof ref === "string" && isRef(ref) ? await store("boekingen").get(ref, { type: "json" }) : null; }
   catch (e) { console.error(`Blobs: ${e.message}`); return null; }
 }
 

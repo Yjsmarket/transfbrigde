@@ -13,7 +13,7 @@ import {
 } from "../../js/pricing.js";
 import { json, originOf, isLocal, isLiveHost, mollieKey, isTestKey, mollie, readBody, sendMail, mailEnabled, saveBooking, overLimit } from "../lib/server.mjs";
 import { internalNew, customerRequest } from "../lib/mails.mjs";
-import { dbInsertBooking, bookingRow } from "../lib/db.mjs";
+import { dbInsertBooking, bookingRow, nextBookingNumber } from "../lib/db.mjs";
 
 const MAX_AMOUNT = 5000;          // veiligheidsgrens: hogere bedragen gaan altijd via een offerte
 const CUSTOMER_MAILS_PER_DAY = 40; // ontvangstbevestigingen zonder betaling (tegen misbruik om mails naar vreemden te sturen)
@@ -23,7 +23,12 @@ export const config = {
   rateLimit: { windowLimit: 6, windowSize: 60, aggregateBy: ["ip", "domain"] }   // elke aanroep stuurt een mail: krap houden
 };
 
-const newRef = () => "TB-A-" + randomBytes(5).toString("hex").toUpperCase();
+/* Doorlopend boekingsnummer uit Supabase (TB-1001, TB-1002, ...). Werkt Supabase niet, dan een willekeurige
+   reservecode (TB-A-...), zodat een boeking nooit blijft hangen. Een afgebroken betaling gebruikt ook een nummer. */
+const newRef = async () => {
+  const n = await nextBookingNumber();
+  return n ? `TB-${String(n).padStart(4, "0")}` : "TB-A-" + randomBytes(5).toString("hex").toUpperCase();
+};
 
 export default async req => {
   const origin = originOf(req);
@@ -61,7 +66,7 @@ export default async req => {
     }
   }
 
-  const ref = newRef();
+  const ref = await newRef();
   const base = { ref, m, summaryText: summary(booking, ref, now), contact, traveller: travellerText(contact) };
   /* Voor het beheerportaal (Supabase). Mislukt dat, dan gaat de boeking gewoon door: de mails blijven leidend. */
   const toPortal = paymentId => dbInsertBooking(bookingRow({ ...base, booking, amount, paymentId, test: !isLiveHost(origin) }));
