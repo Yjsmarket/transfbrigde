@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true"><symbol id="logo" viewBox="0 0 34 22"><path d="M3 18 C 9 2, 25 2, 31 18" fill="none" stroke="#E96C22" stroke-width="2.6" stroke-linecap="round"/><path d="M8 18v-5M13 18V9.5M17 18V8.5M21 18V9.5M26 18v-5" stroke="#49372D" stroke-width="1.6" stroke-linecap="round"/><path d="M1 18.5h32" stroke="#49372D" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></symbol></svg>
@@ -26,13 +26,20 @@
     <a class="nav__cta" href="index.html#boeken" aria-label="Boek je rit"><i aria-hidden="true"></i><span>Boek je rit</span><svg width="16" height="16" aria-hidden="true" class="nav__cta-ico"><use href="#arrow"/></svg></a>
   </header>
 
-  <main class="wrap legal" id="pay" aria-live="polite">
-    <span class="label">Betaling</span>
+  <main class="wrap legal pay" id="pay" aria-live="polite">
+    <p class="pay__ok" id="payOk" hidden><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10.5 17.5l4.5 4.5 9-9.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Betaling geslaagd</p>
+    <span class="label" id="payLabel">Betaling</span>
     <h1 id="payTitle">Even geduld…</h1>
     <p id="payText">We controleren je betaling bij Mollie.</p>
-    <p id="payRef" hidden>Je aanvraagcode: <b></b></p>
+    <p id="payText2" hidden></p>
+    <div class="pay__ref" id="payRef" hidden><span id="payRefLabel">Je aanvraagcode</span><b></b></div>
+    <div class="pay__more" id="payMore" hidden>
+      <p>Bewaar je boekingsnummer voor eventuele vragen over je transfer.</p>
+      <p>Wij kijken ernaar uit je te vervoeren!</p>
+      <p><strong>Connecting Journeys.</strong></p>
+    </div>
     <p class="legal__cta"><a class="btn btn--orange" id="payBtn" href="index.html">Naar de homepage <span class="btn__dot"><svg aria-hidden="true"><use href="#arrow"/></svg></span></a></p>
-    <p>Vragen over je betaling? Mail <a href="mailto:boekingen@transferbridge.nl">boekingen@transferbridge.nl</a> of kijk bij <a href="contact.html">contact</a>.</p>
+    <p class="pay__small" id="payHelp">Vragen over je betaling? Mail <a href="mailto:boekingen@transferbridge.nl">boekingen@transferbridge.nl</a> of kijk bij <a href="contact.html">contact</a>.</p>
 
     <!-- Netlify Forms: de server (netlify/functions/mollie-webhook.mjs) bewaart hier elke betaaluitkomst. -->
   </main>
@@ -43,7 +50,7 @@
     <div class="foot2__legal"><p>TransferBridge is een handelsnaam van Taxi Vi.</p><p>KvK 75199068 · btw NL002294421B32</p><p>© 2026 TransferBridge</p></div>
   </footer>
 </div>
-<script src="js/bedankt.js?v=6"></script>
+<script src="js/bedankt.js?v=7"></script>
 <script src="js/nav.js?v=1" defer></script>
 </body>
 </html>

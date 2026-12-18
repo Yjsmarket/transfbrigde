@@ -14,6 +14,16 @@
     $("#payRef").hidden = !r; $("#payRef b").textContent = r;
     if (btn) { $("#payBtn").firstChild.textContent = btn[0] + " "; $("#payBtn").href = btn[1]; }
   }
+  /* Betaald: bevestigingsscherm in de tekst van TransferBridge. */
+  function showPaid(ref) {
+    show("Je boeking is bevestigd!", "Bedankt voor je vertrouwen in TransferBridge.", ref, ["Terug naar de homepage", "index.html"]);
+    $("#payOk").hidden = false; $("#payLabel").hidden = true;
+    $("#payText2").textContent = "Je betaling is succesvol ontvangen en je transfer is geboekt. Je ontvangt per e-mail een boekingsbevestiging met alle ritgegevens.";
+    $("#payText2").hidden = false;
+    $("#payRefLabel").textContent = "Jouw boekingsnummer";
+    $("#payMore").hidden = false;
+    $("#payHelp").replaceChildren("Vragen over je boeking? Neem contact op via ", Object.assign(document.createElement("a"), { href: "mailto:boekingen@transferbridge.nl", textContent: "boekingen@transferbridge.nl" }), ".");
+  }
   const unknown = () => show("Bedankt", "Is je betaling gelukt? Dan stuurt TransferBridge je een bevestiging per e-mail. Twijfel je, neem dan contact met ons op en noem je aanvraagcode.");
 
   if (!saved.id) { unknown(); return; }
@@ -26,7 +36,7 @@
     const s = j.status;
     if (s === "paid") {
       try { sessionStorage.removeItem("tb_pay"); } catch (_) {}
-      return show("Betaald. Je rit staat vast.", "Bedankt voor je boeking. Je krijgt een bevestiging per e-mail. Binnen 24 uur voor je rit krijg je de gegevens van je chauffeur.", j.ref);
+      return showPaid(j.ref);
     }
     if (s === "failed" || s === "canceled" || s === "expired") {
       try { sessionStorage.removeItem("tb_pay"); } catch (_) {}

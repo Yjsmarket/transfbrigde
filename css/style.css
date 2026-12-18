@@ -406,6 +406,16 @@ h3 { font-family: var(--f-display); font-stretch: 108%; font-weight: 700; letter
 .waittable h3 { font-size: 22px; }
 .waittable__note { font-size: 14.5px; color: var(--muted); }
 .legal__cta { margin-top: 12px; }
+/* Bedankpagina na betalen */
+.pay__ok { display: inline-flex; align-items: center; gap: 12px; color: var(--ok) !important; font-weight: 700; font-size: 19px; }
+.pay__ok svg { flex-shrink: 0; }
+.pay__ref { display: grid; gap: 6px; padding: 18px 22px; border-radius: var(--r-md); background: var(--cream); }
+.pay__ref span { color: var(--muted); font-size: 15px; }
+.pay__ref b { font-family: var(--f-display); font-size: clamp(24px, 4vw, 30px); letter-spacing: -0.01em; color: var(--text); word-break: break-all; }
+.pay__more { display: grid; gap: 14px; }
+.pay__more strong { color: var(--text); }
+.pay__small { font-size: 14.5px; }
+.legal a.btn { color: var(--brown-deep); text-decoration: none; }
 .legal .tablewrap a { color: var(--orange-deep); }
 .link { color: var(--orange-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .foot__brand { display: grid; gap: 2px; }
