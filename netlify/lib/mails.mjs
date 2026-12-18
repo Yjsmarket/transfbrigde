@@ -1,5 +1,7 @@
-/* Teksten van de e-mails (platte tekst). Gebruikt door netlify/functions/betaal.mjs en mollie-webhook.mjs. */
+/* Teksten van de e-mails. Interne mails: platte tekst. Klantmails: opgemaakt (mailhtml.mjs) met platte tekst als reserve.
+   Gebruikt door netlify/functions/betaal.mjs en mollie-webhook.mjs. */
 import { priced, eur, fmtDay, vehText, SR_CITY, CONFIG } from "../../js/pricing.js";
+import { layout, tripBlocks, esc } from "./mailhtml.mjs";
 
 const SITE = "https://transferbridge.nl";
 const FOOTER = [
@@ -11,6 +13,7 @@ const FOOTER = [
   "TransferBridge is een handelsnaam van Taxi Vi · KvK 75199068",
   `${SITE}/voorwaarden.html · ${SITE}/privacy.html`
 ];
+const firstName = n => String(n || "").trim().split(/\s+/)[0] || "klant";
 const SOORT = { betaal: "vaste prijs", spoed: "spoedaanvraag", offerte: "offerte" };
 
 /* Korte ritregels, zonder vrije tekst van de klant (geen adres, naam of opmerking). */
@@ -65,6 +68,27 @@ export function customerRequest({ ref, m, booking, now, amount }) {
     : `We checken je rit en mailen je een betaallink${amount ? ` voor ${eur(amount)}` : ""}. Na je betaling staat je rit vast.`;
   return {
     subject: `We hebben je aanvraag ontvangen (${ref})`,
+    /* Bewust zonder naam, adressen of opmerking: deze mail gaat uit vóór er betaald is, naar het adres dat iemand
+       invult. Zo kan niemand de site gebruiken om eigen tekst naar een vreemde te sturen. */
+    html: layout({
+      preheader: "We hebben je aanvraag ontvangen. Bekijk hier wat er nu gebeurt.",
+      label: m === "offerte" ? "OFFERTE-AANVRAAG" : m === "spoed" ? "SPOEDAANVRAAG" : "AANVRAAG ONTVANGEN",
+      title: "We hebben je aanvraag ontvangen",
+      intro: ["Hallo,", `Bedankt voor je aanvraag bij TransferBridge. ${esc(next)}`],
+      ref, refLabel: "AANVRAAGCODE",
+      trips: tripBlocks(booking, now, { full: false }),
+      payTitle: "Prijs",
+      payLabel: m === "offerte" ? "Prijs" : "Te betalen",
+      payAmount: m === "offerte" || !amount ? "Op maat" : eur(amount),
+      badge: m === "offerte" ? { text: "OFFERTE VOLGT", bg: "#FFEFCF", fg: "#9A5A00" }
+           : m === "spoed" ? { text: "WE CHECKEN BESCHIKBAARHEID", bg: "#FFEFCF", fg: "#9A5A00" }
+           : { text: "BETAALLINK VOLGT", bg: "#FFEFCF", fg: "#9A5A00" },
+      notes: [
+        "Je rit staat pas vast na je betaling.",
+        "Alle vermelde tijden zijn lokale tijden van het land waarin de rit plaatsvindt.",
+        "Noem je aanvraagcode als je contact met ons opneemt."
+      ]
+    }),
     text: [
       "Bedankt voor je aanvraag bij TransferBridge.", "",
       `Je aanvraagcode is ${ref}. Noem deze code als je contact met ons opneemt.`, "",
@@ -111,6 +135,22 @@ export function internalPayment({ ref, status, amount, method, id, live, booking
 export function customerPaid({ ref, amount, booking, now }) {
   return {
     subject: `Betaald: je rit staat vast (${ref})`,
+    html: layout({
+      preheader: "Je boeking is bevestigd. Bekijk hier alle gegevens van jouw transfer.",
+      label: "BOEKINGSBEVESTIGING",
+      title: "Jouw transfer is bevestigd!",
+      intro: [`Beste ${esc(firstName(booking.name))},`, "Bedankt voor je boeking bij TransferBridge. Je betaling is succesvol ontvangen en jouw vervoer is bevestigd. Hieronder vind je alle gegevens van jouw boeking."],
+      ref, refLabel: "BOEKINGSREFERENTIE",
+      trips: tripBlocks(booking.booking, now, { full: true }),
+      payTitle: "Betalingsoverzicht", payLabel: "Totaal betaald", payAmount: amount,
+      badge: { text: "✓ BETALING VOLTOOID", bg: "#E5F4E9", fg: "#237A43" },
+      notes: [
+        "Vóór je rit krijg je de naam en het nummer van je chauffeur, en het merk, de kleur en het kenteken van de auto.",
+        "Alle vermelde tijden zijn lokale tijden van het land waarin de rit plaatsvindt.",
+        "Bewaar deze bevestiging en houd jouw boekingsreferentie bij de hand wanneer je contact met ons opneemt.",
+        "Heb je vragen of wil je iets doorgeven over jouw boeking? Neem gerust contact met ons op."
+      ]
+    }),
     text: [
       `Hallo ${booking.name},`, "",
       `Bedankt voor je betaling van ${amount}. Je rit staat vast.`,

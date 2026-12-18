@@ -56,12 +56,13 @@ export const isEmail = e => typeof e === "string" && e.length <= 200 && /^[A-Za-
 
 /* Stuurt één mail. Gooit bij een fout; de foutmelding bevat nooit de sleutel.
    idempotencyKey: dezelfde sleutel binnen 24 uur = Resend verstuurt de mail niet nog een keer. */
-export async function sendMail({ to, subject, text, replyTo, idempotencyKey }) {
+export async function sendMail({ to, subject, text, html, replyTo, idempotencyKey }) {
   if (!mailEnabled()) throw new Error("RESEND_API_KEY ontbreekt");
   if (!isEmail(to)) throw new Error("ongeldig ontvangstadres");
   const headers = { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey.slice(0, 256);
   const body = { from: MAIL_FROM, to: [to], subject: subject.replace(/[\r\n]+/g, " ").slice(0, 200), text };
+  if (html) body.html = html;   // opgemaakte versie; text blijft de reserve voor mailprogramma's zonder HTML
   if (replyTo && isEmail(replyTo)) body.reply_to = replyTo;
   const r = await fetch(RESEND_API, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
   if (!r.ok) {
