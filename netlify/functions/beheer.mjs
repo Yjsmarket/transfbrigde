@@ -163,7 +163,14 @@ async function handle(actie, input, req, context) {
       await auth(`factors/${encodeURIComponent(f.id)}`, { method: "DELETE", token: s.access }).catch(() => {});
     }
     const r = await auth("factors", { body: { factor_type: "totp", issuer: "TransferBridge", friendly_name: `Portaal ${new Date().toISOString().slice(0, 16)}` }, token: s.access });
-    const qr = r.data?.totp?.qr_code, secret = r.data?.totp?.secret;
+    /* De Supabase API geeft de QR-code als kale SVG; de supabase-js-bibliotheek zet er zelf "data:image/svg+xml" voor.
+       Wij doen dat hier, zodat de browser hem als afbeelding toont (een <img> voert nooit scripts uit). */
+    let qr = r.data?.totp?.qr_code;
+    const secret = r.data?.totp?.secret;
+    if (typeof qr === "string" && !qr.startsWith("data:")) {
+      const i = qr.indexOf("<svg");
+      qr = i >= 0 ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr.slice(i))}` : "";
+    }
     if (!r.ok || typeof qr !== "string" || !qr.startsWith("data:image/svg+xml") || typeof secret !== "string") {
       if (r.status >= 500 || r.ok) throw new Error(`Supabase MFA gaf ${r.status}`);
       return reply(400, { stap, message: "Koppelen lukt nu niet. Log opnieuw in." }, sessionOut(s));
