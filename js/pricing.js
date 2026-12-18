@@ -153,6 +153,17 @@ export const FLIGHT = /^[A-Z0-9]{2}\s?\d{1,4}[A-Z]?$/i;
 const todayIn = (tz, now) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 const realDate = s => { const [y, m, d] = s.split("-").map(Number), x = new Date(Date.UTC(y, m - 1, d)); return x.getUTCFullYear() === y && x.getUTCMonth() === m - 1 && x.getUTCDate() === d; };
 const DATE = /^\d{4}-\d{2}-\d{2}$/, TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/* Een Nederlands adres moet meer zijn dan alleen een postcode: er moet een straatnaam én een huisnummer in staan.
+   Zonder de postcode moet er dus nog een woord (minstens 3 letters) en een cijfer overblijven. */
+export function fullNlAddr(addr) {
+  const rest = String(addr || "").replace(PC_RE, " ");
+  return /\p{L}{3,}/u.test(rest) && /\d/.test(rest);
+}
+/* Suriname: geen vaste postcodes; wel minstens een straatnaam (een woord van 3 letters of meer) en 5 tekens in totaal. */
+export function fullSrAddr(addr) {
+  const s = String(addr || "").trim();
+  return s.length >= 5 && /\p{L}{3,}/u.test(s);
+}
 export function validateLegs(b, now = Date.now()) {
   const errs = [], err = (k, f, msg) => errs.push({ k, f, msg });
   let prev = null;
@@ -160,6 +171,8 @@ export function validateLegs(b, now = Date.now()) {
     const L = legData(b, k), def = LEG[k], fl = (L.flight || "").trim();
     if (!L.addr.trim()) err(k, "addr", "Vul een adres in.");
     else if (def.country === "NL" && !parseAddr(L.addr).pc) err(k, "addr", "Vul je adres in met postcode, bijvoorbeeld Damrak 1, 1012 LG Amsterdam.");
+    else if (def.country === "NL" && !fullNlAddr(L.addr)) err(k, "addr", "Vul je volledige adres in: straat, huisnummer en postcode. Bijvoorbeeld Damrak 1, 1012 LG Amsterdam.");
+    else if (def.country === "SR" && !fullSrAddr(L.addr)) err(k, "addr", "Vul je volledige adres in, met straat (en huisnummer als dat er is).");
     if (def.airport && !FLIGHT.test(fl)) err(k, "flight", "Vul een vluchtnummer in, zoals KL 713.");
     if (!def.airport && fl && !FLIGHT.test(fl)) err(k, "flight", "Dit lijkt geen vluchtnummer. Bijvoorbeeld KL 713.");
     if (!L.date) err(k, "date", "Kies een datum.");
