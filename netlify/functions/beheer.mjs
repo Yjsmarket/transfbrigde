@@ -44,6 +44,9 @@ function readCookies(req) {
   return out;
 }
 const TOKEN = /^[A-Za-z0-9._-]{10,4000}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/* Korte foutcode van Supabase, voor in de foutmelding en de logboeken (nooit een token of sleutel). */
+const errCode = r => String(r.data?.error_code || r.data?.code || r.status).replace(/[^A-Za-z0-9_ -]/g, "").slice(0, 60);
 
 /* ---------- Supabase Auth (met de openbare sleutel) ---------- */
 async function auth(path, { method = "POST", body, token } = {}) {
@@ -175,7 +178,7 @@ async function handle(actie, input, req, context) {
       if (r.status >= 500 || r.ok) throw new Error(`Supabase MFA gaf ${r.status}`);
       return reply(400, { stap, message: "Koppelen lukt nu niet. Log opnieuw in." }, sessionOut(s));
     }
-    return reply(200, { stap, qr, secret: secret.replace(/[^A-Z2-7]/g, "") }, sessionOut(s));
+    return reply(200, { stap, qr, secret: secret.replace(/[^A-Z2-7]/g, ""), factor: typeof r.data.id === "string" && UUID.test(r.data.id) ? r.data.id : undefined }, sessionOut(s));
   }
 
   /* ----- Code uit de app controleren ----- */
@@ -185,18 +188,29 @@ async function handle(actie, input, req, context) {
     if (await tooManyTries(context?.ip)) return reply(429, { stap, message: MSG_BUSY }, sessionOut(s));
     const code = typeof input.code === "string" ? input.code.replace(/\s/g, "") : "";
     if (!/^\d{6}$/.test(code)) return reply(400, { stap, message: "Vul de 6 cijfers uit de app in." }, sessionOut(s));
-    const f = verifiedFactor(s.user) || (s.user.factors || []).filter(x => x.factor_type === "totp")
+    /* Welke koppeling: een al bevestigde, anders die van de QR-code die op het scherm stond (de browser stuurt het id mee;
+       Supabase controleert zelf dat die koppeling bij deze ingelogde gebruiker hoort), anders de nieuwste. */
+    const fromQr = typeof input.factor === "string" && UUID.test(input.factor) ? { id: input.factor } : null;
+    const f = verifiedFactor(s.user) || fromQr || (s.user.factors || []).filter(x => x.factor_type === "totp")
       .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
-    if (!f) return reply(200, { stap: "mfa-instellen" }, sessionOut(s));
+    if (!f) {
+      console.error("MFA: geen koppeling gevonden");
+      return reply(400, { stap, message: "Koppeling niet gevonden. Ververs de pagina en scan de nieuwe QR-code." }, sessionOut(s));
+    }
     const ch = await auth(`factors/${encodeURIComponent(f.id)}/challenge`, { body: {}, token: s.access });
     if (!ch.ok || !ch.data?.id) {
       if (ch.status >= 500) throw new Error(`Supabase MFA gaf ${ch.status}`);
-      return reply(400, { stap, message: "Dat lukte niet. Probeer het opnieuw." }, sessionOut(s));
+      console.error(`MFA challenge: ${ch.status} ${errCode(ch)}`);
+      return reply(400, { stap, message: `Dat lukte niet. Ververs de pagina en scan de nieuwe QR-code. (foutcode: ${errCode(ch)})` }, sessionOut(s));
     }
     const v = await auth(`factors/${encodeURIComponent(f.id)}/verify`, { body: { challenge_id: ch.data.id, code }, token: s.access });
     if (v.status >= 500) throw new Error(`Supabase MFA gaf ${v.status}`);
     if (!v.ok || !v.data?.access_token || claims(v.data.access_token).aal !== "aal2") {
-      return reply(401, { stap, message: "Deze code klopt niet. Vul de nieuwste code uit de app in." }, sessionOut(s));
+      console.error(`MFA verify: ${v.status} ${errCode(v)}`);
+      const wrong = /invalid|verification_failed|code/i.test(errCode(v));
+      return reply(401, { stap, message: wrong
+        ? `Deze code klopt niet. Vul de nieuwste code uit de app in. (foutcode: ${errCode(v)})`
+        : `Koppelen lukt niet. (foutcode: ${errCode(v)})` }, sessionOut(s));
     }
     return reply(200, { stap: "binnen" }, { access: v.data.access_token, refresh: v.data.refresh_token });
   }

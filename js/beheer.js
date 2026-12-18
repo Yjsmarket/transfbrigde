@@ -7,7 +7,7 @@ const SCREENS = { login: "#scrLogin", "mfa-instellen": "#scrSetup", "mfa-code": 
 const WERK = { nieuw: "Nieuw", bevestigd: "Bevestigd", ingepland: "Ingepland", afgerond: "Afgerond", geannuleerd: "Geannuleerd" };
 const SOORT = { betaal: "Vaste prijs", spoed: "Spoed", offerte: "Offerte" };
 
-let stap = null, pagina = 0, current = null, busy = false;
+let stap = null, pagina = 0, current = null, busy = false, factorId = "";
 
 /* ---------- Server ---------- */
 async function api(actie, data = {}) {
@@ -58,6 +58,7 @@ async function startSetup() {
   const r = await api("mfa-start");
   if (r.stap !== "mfa-instellen") return;
   if (!r.ok || !r.qr) return setErr("#sErr", r.message || "Koppelen lukt nu niet. Ververs de pagina.");
+  factorId = r.factor || "";
   $("#qr").src = r.qr;
   $("#secret").textContent = (r.secret || "").replace(/(.{4})/g, "$1 ").trim();
   $("#sCode").value = ""; $("#sCode").focus();
@@ -66,9 +67,9 @@ async function sendCode(input, errSel) {
   setErr(errSel);
   const code = input.value.replace(/\s/g, "");
   if (!/^\d{6}$/.test(code)) return setErr(errSel, "Vul de 6 cijfers uit de app in.");
-  const r = await api("mfa-code", { code });
+  const r = await api("mfa-code", { code, factor: stap === "mfa-instellen" ? factorId : undefined });
   input.value = "";
-  if (!r.ok && r.stap !== "binnen") setErr(errSel, r.message || "Dat lukte niet. Probeer het opnieuw.");
+  if (r.stap !== "binnen") setErr(errSel, r.message || "Dat lukte niet. Ververs de pagina en probeer het opnieuw.");
 }
 $("#fSetup").addEventListener("submit", e => { e.preventDefault(); guard(e.submitter, () => sendCode($("#sCode"), "#sErr")); });
 $("#fCode").addEventListener("submit", e => { e.preventDefault(); guard(e.submitter, () => sendCode($("#cCode"), "#cErr")); });
